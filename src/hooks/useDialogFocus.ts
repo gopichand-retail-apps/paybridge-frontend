@@ -22,7 +22,8 @@ export function useDialogFocus<T extends HTMLElement>() {
     const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_ELEMENTS))
     focusable[0]?.focus()
 
-    function keepFocusInside(event: KeyboardEvent): void {
+    // A const arrow, not a function declaration: declarations are hoisted above the null guard on `dialog`.
+    const keepFocusInside = (event: KeyboardEvent): void => {
       if (event.key !== 'Tab' || focusable.length === 0) return
       const first = focusable[0]
       const last = focusable[focusable.length - 1]
