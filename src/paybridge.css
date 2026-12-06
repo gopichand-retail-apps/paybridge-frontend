@@ -1867,6 +1867,28 @@ h4 {
   max-width: 100%;
 }
 
+.content-fallback-banner {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 14px;
+  background: #fff7e0;
+  border-bottom: 1px solid #e3cf8f;
+  color: #5c4500;
+  font-size: 12px;
+}
+
+.content-fallback-banner p {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .permission-note,
 .working-note {
   display: flex;

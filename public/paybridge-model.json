@@ -32,6 +32,8 @@
     "app.tryAgain": "Try again",
     "app.reload": "Reload workspace",
     "app.dismissError": "Dismiss error",
+    "content.fallback.message": "The latest interface text could not be loaded, so a saved copy is shown. Some wording may be out of date.",
+    "content.fallback.retry": "Retry",
     "app.dismissNotification": "Dismiss notification",
     "errorBoundary.eyebrow": "WORKSPACE PAUSED",
     "errorBoundary.title": "PayBridge hit an unexpected error.",
