@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { createIntent, openPayment, signIn, signOut } from './support.js'
+import { createIntent, horizontalOverflow, openPayment, signIn, signOut } from './support.js'
 
 /** A merchant creates, authorizes and captures a payment; returns to a clean sign-in screen. */
 async function capturedPayment(page: Page, description: string, amount: string): Promise<void> {
@@ -63,5 +63,23 @@ test.describe('PB-03 webhook delivery receipts', () => {
     await expect(row).toHaveCount(1)
     await expect(row.getByText('Pending', { exact: true })).toBeVisible()
     await expect(row.getByRole('button')).toHaveCount(0)
+  })
+
+  test('a pending event with its resolve form open never scrolls horizontally at 320, 390, 620 and desktop widths', async ({
+    page,
+  }) => {
+    await capturedPayment(page, 'PB-03 narrow', '15.00')
+    await signIn(page, 'operator')
+    await openPayment(page, 'PB-03 narrow')
+    const row = page.getByRole('region', { name: 'Webhook deliveries' }).locator('.delivery-row')
+    await row.getByRole('button', { name: /^Resolve/ }).click()
+    await row.getByRole('textbox', { name: 'Reason for resolving' }).fill('x'.repeat(160))
+    await expect(row.getByRole('button', { name: 'Mark resolved' })).toBeVisible()
+
+    for (const width of [320, 390, 620, 1280]) {
+      await page.setViewportSize({ width, height: 900 })
+      const result = await horizontalOverflow(page)
+      expect(result.scrollWidth, `@${width}: ${result.offenders.join(' | ')}`).toBeLessThanOrEqual(result.viewport)
+    }
   })
 })
