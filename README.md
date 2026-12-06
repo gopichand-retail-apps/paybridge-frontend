@@ -60,6 +60,7 @@ sandbox-only and no real funds move.
 ```sh
 npm run typecheck
 npm run lint
+npm run format:check
 npm test
 npm run test:coverage
 npm audit
@@ -98,6 +99,21 @@ is a simulator: no card numbers, CVV, bank credentials, live tokens, or real fun
 
 This portfolio application is not a production payment service and does not establish PCI DSS, privacy-law, tax, consumer-protection, accessibility, or other regulatory compliance. Obtain qualified security, legal, tax, and payment-provider review before collecting real data or deploying a live financial workflow.
 
+## Content model and its fallback
+
+All UI copy comes from `public/paybridge-model.json`, validated with the Zod schema in `src/content-schema.ts`
+and fetched with `cache: 'no-store'`. The same file is also bundled into the build (`src/content-bundled.ts`) as the
+last-known-valid copy. When the served copy cannot be used (non-success response, a network error, text that is not
+JSON, or a copy that fails the schema) the provider validates the bundled copy with the same schema and renders from it
+under a polite banner with **Retry**. Retry fetches again and removes the banner once the served copy is valid. If the
+bundled copy is invalid too, the boot screen reports the failure instead. The Vite dev server prints a warning about
+importing from `public/`; the production build does not.
+
+## Formatting
+
+`npm run format` applies Prettier (the FinCore settings: 120 columns, single quotes, no semicolons, trailing commas) and
+`npm run format:check` verifies it; the frontend workflow runs the check. `AGENTS.md` is excluded.
+
 ## Application and integration flow
 
 The React client renders the merchant, operator, and auditor workspaces. It sends same-origin requests through Vite to the Spring API, validates response shapes with Zod, and uses the server session plus CSRF token for state-changing requests. Payment state and authorization are owned by the API, not the browser.
@@ -114,4 +130,4 @@ Production Vite assets do not contain the development proxy; requests use the co
 
 The configuration adds noindex, frame/content-type/referrer/permission protections and no-store for the active UI model. Headers and noindex do not provide access control. Keep preview deployment protection enabled and use synthetic data. Hosted routing, cookies, headers, and user workflows have **not** been verified; no deployment is performed.
 
-Known release gaps: No processor is contacted and no funds move. The additional responsive check fails with horizontal overflow; formatting, durable webhook secrets, identity, and hosting still need work.
+Known release gaps: No processor is contacted and no funds move. The additional responsive check fails with horizontal overflow; durable webhook secrets, identity, and hosting still need work.
