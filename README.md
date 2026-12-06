@@ -74,14 +74,17 @@ LCOV coverage in `coverage/`, and enforces 90% overall statements, branches, fun
 The API client, API-mode configuration, and money module also have per-file 95% floors in all four
 categories. Test files and `src/test/` helpers are excluded because they are not production code.
 
-The latest local coverage run (2026-11-24) passed 118 tests across 21 files with **96.12% statements, 92.72%
-branches, 93.30% functions, and 97.17% lines**. The aggregate and critical-file gates pass; no
-production module is excluded from coverage.
+The latest local verification (2026-12-06) passed 154 tests across 23 files with **96.78% statements,
+92.98% branches, 95.14% functions, and 98.03% lines**, and `npm audit` reported **0 vulnerabilities**
+(with the `minimatch` `11.0.10` override and `cross-spawn` `7.1.2`). The aggregate and critical-file
+gates pass; no production module is excluded from coverage.
 
-The isolated E2E harness passed **8/8 in mock mode and 8/8 in live-selection mode**. The specs cover the payment workflow, lost-reply retries on a stable idempotency key, a stale refund rejected by the server, and layout/keyboard checks at 320, 390, 620 and desktop widths. It uses
-synthetic seed data in an in-memory H2 database and verifies the selected API origin; it does not
-connect to a production database. The current frontend GitHub Actions workflow does not run this
-cross-repository E2E test.
+The isolated E2E harness passed **13/13 in mock mode and 13/13 in live-selection mode**, and the
+workspace acceptance suite passed **3/3**. The specs cover the payment workflow, lost-reply retries on
+a stable idempotency key, a stale refund rejected by the server, webhook delivery receipts, model
+fallback, and layout/keyboard checks at 320, 390, 620 and desktop widths. It uses synthetic seed data
+in an in-memory H2 database and verifies the selected API origin; it does not connect to a production
+database. The current frontend GitHub Actions workflow does not run this cross-repository E2E test.
 
 ## Workflows
 
@@ -130,4 +133,4 @@ Production Vite assets do not contain the development proxy; requests use the co
 
 The configuration adds noindex, frame/content-type/referrer/permission protections and no-store for the active UI model. Headers and noindex do not provide access control. Keep preview deployment protection enabled and use synthetic data. Hosted routing, cookies, headers, and user workflows have **not** been verified; no deployment is performed.
 
-Known release gaps: No processor is contacted and no funds move. The additional responsive check fails with horizontal overflow; durable webhook secrets, identity, and hosting still need work.
+Known release gaps: No processor is contacted and no funds move. Durable webhook secrets, identity, and hosting still need work.
