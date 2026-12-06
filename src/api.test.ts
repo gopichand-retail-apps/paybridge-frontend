@@ -306,3 +306,78 @@ describe('refund history', () => {
     expect(cause).toMatchObject({ status: 502, code: 'INVALID_RESPONSE' })
   })
 })
+
+describe('PB-03 webhook deliveries', () => {
+  const delivery = {
+    eventId: 'event-1',
+    eventType: 'PAYMENT_CAPTURED',
+    amountMinor: 12500,
+    status: 'PENDING',
+    occurredAt: '2026-12-01T09:00:00Z',
+    attemptCount: 1,
+    nextAttemptAt: '2026-12-01T09:00:30Z',
+    lastErrorCode: 'WEBHOOK_AMOUNT_MISMATCH',
+    deliveredAt: null,
+    resolvedBy: null,
+    resolutionNote: null,
+    resolvedAt: null,
+    attempts: [{
+      attemptNo: 1,
+      startedAt: '2026-12-01T09:00:00Z',
+      finishedAt: '2026-12-01T09:00:01Z',
+      outcome: 'REJECTED',
+      errorCode: 'WEBHOOK_AMOUNT_MISMATCH',
+    }],
+  }
+
+  it('lists the deliveries of one encoded payment and keeps nullable fields null', async () => {
+    mockedFetch().mockResolvedValueOnce(jsonResponse({ webhookDeliveries: [delivery] }))
+
+    const result = await api.webhookDeliveries('intent/a b')
+
+    expect(String(mockedFetch().mock.calls[0]?.[0])).toBe('/api/v1/payment-intents/intent%2Fa%20b/webhook-deliveries')
+    expect(mockedFetch().mock.calls[0]?.[1]?.method).toBeUndefined()
+    expect(result.webhookDeliveries[0]?.attempts[0]?.outcome).toBe('REJECTED')
+    expect(result.webhookDeliveries[0]?.resolvedBy).toBeNull()
+  })
+
+  it('redelivers one event with a POST and no body', async () => {
+    mockedFetch().mockResolvedValueOnce(jsonResponse({ delivery: { ...delivery, status: 'DELIVERED' } }))
+
+    const result = await api.redeliverWebhook('intent-1', 'event/1')
+
+    const [url, init] = mockedFetch().mock.calls[0] ?? []
+    expect(String(url)).toBe('/api/v1/payment-intents/intent-1/webhook-deliveries/event%2F1/redeliver')
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBeUndefined()
+    expect(result.delivery.status).toBe('DELIVERED')
+  })
+
+  it('resolves one event with the operator reason as JSON', async () => {
+    mockedFetch().mockResolvedValueOnce(jsonResponse({ delivery: { ...delivery, status: 'RESOLVED' } }))
+
+    await api.resolveWebhook('intent-1', 'event-1', 'Settled by phone')
+
+    const [url, init] = mockedFetch().mock.calls[0] ?? []
+    expect(String(url)).toBe('/api/v1/payment-intents/intent-1/webhook-deliveries/event-1/resolve')
+    expect(init?.method).toBe('POST')
+    expect(JSON.parse(String(init?.body))).toEqual({ reason: 'Settled by phone' })
+  })
+
+  it('rejects replies that do not match the delivery contract', async () => {
+    mockedFetch().mockResolvedValueOnce(jsonResponse({ webhookDeliveries: [{ ...delivery, status: 'LOST' }] }))
+
+    const cause = await api.webhookDeliveries('intent-1').catch((error: unknown) => error)
+
+    expect(cause).toMatchObject({ status: 502, code: 'INVALID_RESPONSE' })
+  })
+
+  it('surfaces the conflict code so the screen can say the event already changed', async () => {
+    mockedFetch().mockResolvedValueOnce(jsonResponse(
+      { error: { code: 'INVALID_WEBHOOK_STATE', message: 'x', requestId: 'r' } }, 409))
+
+    const cause = await api.redeliverWebhook('intent-1', 'event-1').catch((error: unknown) => error)
+
+    expect(cause).toMatchObject({ status: 409, code: 'INVALID_WEBHOOK_STATE' })
+  })
+})

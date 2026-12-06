@@ -25,6 +25,7 @@ export function mockWorkspace(payments: PaymentIntent[] = [paymentIntent()], ove
     webhooks: vi.spyOn(api, 'webhooks').mockResolvedValue({ webhookEvents: [] }),
     reconciliations: vi.spyOn(api, 'reconciliations').mockResolvedValue({ reconciliations: [] }),
     auditEvents: vi.spyOn(api, 'auditEvents').mockResolvedValue({ auditEvents: [] }),
+    webhookDeliveries: vi.spyOn(api, 'webhookDeliveries').mockResolvedValue({ webhookDeliveries: [] }),
     refundHistory: vi.spyOn(api, 'refundHistory').mockImplementation(async (id: string) => {
       const known = payments.find((payment) => payment.id === id) ?? paymentIntent({ id })
       return emptyRefundHistory(known)

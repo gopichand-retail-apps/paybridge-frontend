@@ -51,6 +51,7 @@ import { formatMoney } from "./domain/money";
 import { isOutcomeUnknown } from "./domain/intentKeys";
 import { useIntentAttempts } from "./hooks/useIntentAttempts";
 import { useRefundHistory } from "./hooks/useRefundHistory";
+import { useWebhookDeliveries } from "./hooks/useWebhookDeliveries";
 import { useContent } from "./content-context";
 import { loadWorkspaceProfiles } from "./profile-source";
 import {
@@ -148,6 +149,11 @@ function App() {
   const refundHistory = useRefundHistory(
     selectedPayment?.id ?? null,
     selectedPayment?.refundedAmountMinor ?? 0,
+    (selectedPayment?.capturedAmountMinor ?? 0) > 0,
+  );
+  const webhookDeliveries = useWebhookDeliveries(
+    selectedPayment?.id ?? null,
+    selectedPayment?.webhookEventCount ?? 0,
     (selectedPayment?.capturedAmountMinor ?? 0) > 0,
   );
   const deferredSearch = useDeferredValue(search.trim());
@@ -753,10 +759,14 @@ function App() {
           }}
           onRefund={handleRefund}
           onReloadRefundHistory={refundHistory.reload}
+          onReloadWebhookDeliveries={webhookDeliveries.reload}
+          onRedeliverWebhook={webhookDeliveries.redeliver}
+          onResolveWebhook={webhookDeliveries.resolve}
           onRetryAwaiting={handleRetryAwaiting}
           reconciliations={workspace.reconciliations}
           refundHistory={refundHistory.state}
           user={user}
+          webhookDeliveries={webhookDeliveries.state}
         />
       )}
     </div>

@@ -172,7 +172,7 @@ sequenceDiagram
   Merchant->>UI: Deliver pending webhook
   UI->>API: POST webhook-deliveries
   API->>Hook: HMAC-sign exact serialized payload and receive
-  Hook->>DB: Verify signature and deduplicate event
+  Hook->>DB: Verify signature and replay window, then apply the event once
   Operator->>UI: Reconcile intent
   UI->>API: POST reconcile + idempotency key
   API->>DB: Compare amounts and save reconciliation/audit record
@@ -261,6 +261,7 @@ The two Git repositories remain separate. Each owns one maintained README and th
 | UI composition and API boundary | Preserve existing workflows and failure states                    | src/api.ts and source map          | Implemented; application verification limits are listed below | Current source and existing app design | No processor is contacted and no funds move. Formatting, durable webhook secrets, identity, and hosting still need work. The additional responsive check that failed at baseline passed on 2026-11-24 after PB-04. |
 | PB-01 intent keys (UI)          | A lost reply is retried on the same key; a changed payload, a definite rejection and sign-out get a new key; no success shown before confirmation | src/domain/intentKeys.ts, src/hooks/useIntentAttempts.ts, src/App.tsx | Implemented 2026-11-24 | Unit tests and e2e/payment-keys.spec.ts against the real API | Keys are in memory only, so a reload loses a pending intent (decision D-11) |
 | PB-02 refund history (UI)       | Actor, reason, reference, currency, amount and remaining balance visible; a stale or rejected refund changes nothing and the balance reloads | RefundHistoryList, useRefundHistory | Implemented 2026-11-24 | Unit tests and e2e/payment-keys.spec.ts | Older refunds have no actor or balance |
+| PB-03 webhook deliveries (UI)   | Status, attempts, next retry and last error visible per event; only an operator sees Redeliver and Resolve, only on Pending or Failed events; loading, error and conflict states are announced and every string comes from the content model | WebhookDeliveryList, useWebhookDeliveries, src/api.ts, public/paybridge-model.json | Implemented; unit (api, hook, list, drawer, App flow) and Playwright e2e in both modes | src/components/WebhookDeliveryList.test.tsx, e2e/webhook-deliveries.spec.ts | The UI reads server state only. A FAILED event is not reachable in the e2e backend, so that status is covered by unit tests. |
 | PB-04 layout and keyboard       | No horizontal overflow at 320, 390, 620 and desktop widths; every payment action reachable by keyboard; the drawer returns focus to its opener | src/paybridge.css, e2e/responsive-keyboard.spec.ts | Implemented 2026-11-24 | Browser specs and the workspace acceptance adapter | Automated checks only; no screen-reader or real-device pass |
 | Public deployment               | Verified identity, data durability, recovery, and hosted behavior | Existing deployment/API boundaries | Needs separate hardening/verification                         | No new hosted evidence                 | Local checks do not establish production readiness                                                                                                                                       |
 

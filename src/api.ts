@@ -59,6 +59,28 @@ const refundHistorySchema = z.object({
   remainingRefundableMinor: z.number().int(),
   refunds: z.array(refundSchema),
 })
+const webhookAttemptSchema = z.object({
+  attemptNo: z.number().int(),
+  startedAt: z.string(),
+  finishedAt: z.string().nullable(),
+  outcome: z.enum(['DELIVERED', 'DUPLICATE', 'REJECTED', 'ERROR']),
+  errorCode: z.string().nullable(),
+})
+const webhookDeliverySchema = z.object({
+  eventId: z.string(),
+  eventType: z.string(),
+  amountMinor: z.number().int(),
+  status: z.enum(['PENDING', 'DELIVERED', 'FAILED', 'RESOLVED']),
+  occurredAt: z.string().nullable(),
+  attemptCount: z.number().int(),
+  nextAttemptAt: z.string().nullable(),
+  lastErrorCode: z.string().nullable(),
+  deliveredAt: z.string().nullable(),
+  resolvedBy: z.string().nullable(),
+  resolutionNote: z.string().nullable(),
+  resolvedAt: z.string().nullable(),
+  attempts: z.array(webhookAttemptSchema),
+})
 const overviewSchema = z.object({
   totalIntentCount: z.number().int(),
   capturedAmountMinor: z.number().int(),
@@ -109,6 +131,8 @@ const responseSchemas = {
   refundHistory: refundHistorySchema,
   overview: overviewSchema,
   webhooks: z.object({ webhookEvents: z.array(webhookEventSchema) }),
+  webhookDeliveries: z.object({ webhookDeliveries: z.array(webhookDeliverySchema) }),
+  webhookDelivery: z.object({ delivery: webhookDeliverySchema }),
   deliveries: z.object({ deliveries: z.array(z.object({
     eventId: z.string(),
     duplicate: z.boolean(),
@@ -129,6 +153,8 @@ export type SimulationOutcome = z.infer<typeof outcomeSchema>
 export type PaymentIntent = z.infer<typeof paymentIntentSchema>
 export type Refund = z.infer<typeof refundSchema>
 export type RefundHistory = z.infer<typeof refundHistorySchema>
+export type WebhookAttempt = z.infer<typeof webhookAttemptSchema>
+export type WebhookDelivery = z.infer<typeof webhookDeliverySchema>
 export type Overview = z.infer<typeof overviewSchema>
 export type WebhookEvent = z.infer<typeof webhookEventSchema>
 export type Reconciliation = z.infer<typeof reconciliationSchema>
@@ -280,6 +306,20 @@ export const api = {
     `${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/webhook-deliveries`,
     responseSchemas.deliveries,
     { method: 'POST' },
+  ),
+  webhookDeliveries: (id: string) => request(
+    `${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/webhook-deliveries`,
+    responseSchemas.webhookDeliveries,
+  ),
+  redeliverWebhook: (id: string, eventId: string) => request(
+    `${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/webhook-deliveries/${encodeURIComponent(eventId)}/redeliver`,
+    responseSchemas.webhookDelivery,
+    { method: 'POST' },
+  ),
+  resolveWebhook: (id: string, eventId: string, reason: string) => request(
+    `${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/webhook-deliveries/${encodeURIComponent(eventId)}/resolve`,
+    responseSchemas.webhookDelivery,
+    { method: 'POST', body: JSON.stringify({ reason }) },
   ),
   reconcile: (id: string, idempotencyKey: string) => request(
     `${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/reconcile`,

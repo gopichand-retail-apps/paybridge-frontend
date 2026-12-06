@@ -19,11 +19,13 @@ import { formatDate, formatMoney, formatReference, parseMoneyToMinor } from '../
 import { useDialogFocus } from '../hooks/useDialogFocus'
 import type { AwaitingIntent } from '../hooks/useIntentAttempts'
 import type { RefundHistoryState } from '../hooks/useRefundHistory'
+import type { WebhookDeliveriesState } from '../hooks/useWebhookDeliveries'
 import { useContent } from '../content-context'
 import { dataString, dataStringFrom, dataStringOr, errorMessage } from '../content-schema'
 import { AwaitingConfirmation } from './AwaitingConfirmation'
 import { RefundHistoryList } from './RefundHistoryList'
 import { StatusBadge } from './StatusBadge'
+import { WebhookDeliveryList } from './WebhookDeliveryList'
 
 export type PaymentAction = 'authorize' | 'capture' | 'void' | 'deliver' | 'reconcile'
 
@@ -44,6 +46,11 @@ interface PaymentDetailsDrawerProps {
   /** Retries the awaiting write on its original key. Resolves true once the server confirmed it. */
   onRetryAwaiting: () => Promise<boolean>
   onReloadRefundHistory: () => void
+  webhookDeliveries: WebhookDeliveriesState
+  onReloadWebhookDeliveries: () => void
+  /** Operators only. Rejects with the API error so the list can show it next to the event. */
+  onRedeliverWebhook: (eventId: string) => Promise<void>
+  onResolveWebhook: (eventId: string, reason: string) => Promise<void>
 }
 
 export function PaymentDetailsDrawer({
@@ -60,6 +67,10 @@ export function PaymentDetailsDrawer({
   onRefund,
   onRetryAwaiting,
   onReloadRefundHistory,
+  webhookDeliveries,
+  onReloadWebhookDeliveries,
+  onRedeliverWebhook,
+  onResolveWebhook,
 }: PaymentDetailsDrawerProps) {
   const { model, t } = useContent()
   const currencySymbol = dataString(model, 'currency.symbol')
@@ -223,7 +234,7 @@ export function PaymentDetailsDrawer({
                 disabled={busyAction !== null}
                 icon={<ArrowUpRight aria-hidden="true" size={17} />}
                 label={t('details.action.deliver')}
-                onClick={() => void onAction('deliver')}
+                onClick={() => void onAction('deliver').finally(onReloadWebhookDeliveries)}
               />
             )}
             {isOperator && isCaptured && (
@@ -288,6 +299,16 @@ export function PaymentDetailsDrawer({
               onRetry={onReloadRefundHistory}
               remainingRefundableMinor={remainingRefundMinor}
               state={refundHistory}
+            />
+          )}
+
+          {isCaptured && (
+            <WebhookDeliveryList
+              canOperate={isOperator}
+              onRedeliver={onRedeliverWebhook}
+              onResolve={onResolveWebhook}
+              onRetry={onReloadWebhookDeliveries}
+              state={webhookDeliveries}
             />
           )}
 

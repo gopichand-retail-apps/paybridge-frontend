@@ -27,6 +27,10 @@ function drawerProps(overrides: Partial<DrawerProps> = {}): DrawerProps {
     onRefund: vi.fn().mockResolvedValue(undefined),
     onRetryAwaiting: vi.fn().mockResolvedValue(undefined),
     onReloadRefundHistory: vi.fn(),
+    webhookDeliveries: { status: 'ready', deliveries: [] },
+    onReloadWebhookDeliveries: vi.fn(),
+    onRedeliverWebhook: vi.fn().mockResolvedValue(undefined),
+    onResolveWebhook: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   }
 }
@@ -285,5 +289,84 @@ describe('payment details drawer', () => {
     )
     await user.keyboard('{Escape}')
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+  describe('webhook deliveries (PB-03)', () => {
+    const captured = paymentIntent({
+      status: 'CAPTURED',
+      capturedAmountMinor: 12500,
+      capturedAt: '2026-10-30T12:05:00Z',
+    })
+    const pendingDelivery = {
+      eventId: 'event-0001',
+      eventType: 'PAYMENT_CAPTURED',
+      amountMinor: 12500,
+      status: 'PENDING' as const,
+      occurredAt: '2026-10-30T12:05:00Z',
+      attemptCount: 0,
+      nextAttemptAt: null,
+      lastErrorCode: null,
+      deliveredAt: null,
+      resolvedBy: null,
+      resolutionNote: null,
+      resolvedAt: null,
+      attempts: [],
+    }
+    const withPending: DrawerProps['webhookDeliveries'] = { status: 'ready', deliveries: [pendingDelivery] }
+
+    it('shows the delivery history once a payment is captured and not before', () => {
+      const { rerender } = renderDrawer({ intent: captured, webhookDeliveries: withPending })
+      expect(screen.getByRole('heading', { name: 'Webhook deliveries' })).toBeVisible()
+      expect(screen.getByText('Payment captured · $125.00')).toBeVisible()
+
+      rerender(<PaymentDetailsDrawer {...drawerProps({ intent: paymentIntent(), webhookDeliveries: withPending })} />)
+      expect(screen.queryByRole('heading', { name: 'Webhook deliveries' })).not.toBeInTheDocument()
+    })
+
+    it('gives operators redeliver and resolve, and merchants and auditors the history only', () => {
+      const { rerender } = renderDrawer({ intent: captured, user: operatorUser, webhookDeliveries: withPending })
+      expect(screen.getByRole('button', { name: /^Redeliver/ })).toBeVisible()
+      expect(screen.getByRole('button', { name: /^Resolve/ })).toBeVisible()
+
+      for (const viewer of [merchantUser, auditorUser]) {
+        rerender(<PaymentDetailsDrawer {...drawerProps({ intent: captured, user: viewer, webhookDeliveries: withPending })} />)
+        expect(screen.getByText('Payment captured · $125.00')).toBeVisible()
+        expect(screen.queryByRole('button', { name: /^Redeliver/ })).not.toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: /^Resolve/ })).not.toBeInTheDocument()
+      }
+    })
+
+    it('hands the operator actions to the owner of the data', async () => {
+      const user = userEvent.setup()
+      const onRedeliverWebhook = vi.fn().mockResolvedValue(undefined)
+      const onResolveWebhook = vi.fn().mockResolvedValue(undefined)
+      renderDrawer({
+        intent: captured, user: operatorUser, webhookDeliveries: withPending, onRedeliverWebhook, onResolveWebhook,
+      })
+
+      await user.click(screen.getByRole('button', { name: /^Redeliver/ }))
+      await user.click(screen.getByRole('button', { name: /^Resolve/ }))
+      await user.type(screen.getByRole('textbox', { name: 'Reason for resolving' }), 'Settled by phone')
+      await user.click(screen.getByRole('button', { name: 'Mark resolved' }))
+
+      expect(onRedeliverWebhook).toHaveBeenCalledWith('event-0001')
+      expect(onResolveWebhook).toHaveBeenCalledWith('event-0001', 'Settled by phone')
+    })
+
+    it('reloads the delivery list after pending webhooks are delivered, and when the list is retried', async () => {
+      const user = userEvent.setup()
+      const onReloadWebhookDeliveries = vi.fn()
+      const onAction = vi.fn().mockResolvedValue(undefined)
+      const { rerender } = renderDrawer({ intent: captured, onAction, onReloadWebhookDeliveries })
+
+      await user.click(screen.getByRole('button', { name: 'Deliver pending webhooks' }))
+      await waitFor(() => expect(onReloadWebhookDeliveries).toHaveBeenCalledTimes(1))
+      expect(onAction).toHaveBeenCalledWith('deliver')
+
+      rerender(<PaymentDetailsDrawer {...drawerProps({
+        intent: captured, webhookDeliveries: { status: 'error' }, onReloadWebhookDeliveries,
+      })} />)
+      await user.click(screen.getByRole('button', { name: 'Retry' }))
+      expect(onReloadWebhookDeliveries).toHaveBeenCalledTimes(2)
+    })
   })
 })

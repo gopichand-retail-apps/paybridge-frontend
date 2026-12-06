@@ -1764,6 +1764,109 @@ h4 {
   font-size: 11px;
 }
 
+.delivery-list,
+.attempt-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.delivery-row {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  background: #f7f9f6;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+
+.delivery-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+
+.delivery-row-head strong {
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.delivery-status {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.delivery-status-pending {
+  color: #8a5a00;
+}
+
+.delivery-status-failed {
+  color: #a3261d;
+}
+
+.delivery-status-delivered,
+.delivery-status-resolved {
+  color: #1d6b43;
+}
+
+.delivery-row-meta,
+.delivery-row-error {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.delivery-row-error {
+  color: #a3261d;
+}
+
+.attempt-list {
+  gap: 2px;
+}
+
+.attempt-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  color: var(--muted-strong);
+  font-size: 11px;
+}
+
+.delivery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.delivery-resolve-form {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.delivery-resolve-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.delivery-resolve-form input {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .permission-note,
 .working-note {
   display: flex;

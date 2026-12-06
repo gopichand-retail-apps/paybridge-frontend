@@ -89,6 +89,7 @@ cross-repository E2E test.
 - Operator void/refund/reconciliation actions and auditor read-only access.
 - Refund history on captured payments: reference, amount and currency, reason, who recorded it, when, and the refundable balance left after each refund.
 - Safe retries: one `Idempotency-Key` per confirmed action, kept in memory only. After a lost reply the drawer shows **Awaiting confirmation** and **Retry safely** re-sends on the same key, so the action cannot happen twice. The key is replaced when the payload changes and discarded after a confirmed result or on sign-out.
+- Webhook deliveries on captured payments (PB-03): each queued event shows its status (Pending, Delivered, Failed or Resolved), attempt count, next retry time, last error and attempt history. Operators can **Redeliver** a Pending or Failed event and **Resolve** one with a reason of 4 to 160 characters; merchants and auditors see the history only. The list keeps its last view while it refreshes, and a failed load shows a polite message with **Retry**. Backend retries run on their own (30 s doubling to 30 min, 8 attempts); the UI only reads the result.
 - Payment history, webhook events, reconciliation results, and audit history.
 
 Payment amounts use integer minor units and all state transitions are enforced by the API. Local

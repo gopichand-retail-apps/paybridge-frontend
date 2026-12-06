@@ -145,6 +145,48 @@ describe('workspace actions', () => {
     await waitFor(() => expect(deliver).toHaveBeenCalledWith(created.id))
   })
 
+  it('shows the webhook deliveries of a captured payment, lets an operator redeliver one and reloads', async () => {
+    const user = userEvent.setup()
+    const captured = paymentIntent({
+      id: 'intent-demo-captured',
+      status: 'CAPTURED',
+      capturedAmountMinor: 12500,
+      capturedAt: '2026-10-30T12:05:00Z',
+    })
+    const pending = {
+      eventId: 'event-0001',
+      eventType: 'PAYMENT_CAPTURED',
+      amountMinor: 12500,
+      status: 'PENDING' as const,
+      occurredAt: '2026-10-30T12:05:00Z',
+      attemptCount: 0,
+      nextAttemptAt: null,
+      lastErrorCode: null,
+      deliveredAt: null,
+      resolvedBy: null,
+      resolutionNote: null,
+      resolvedAt: null,
+      attempts: [],
+    }
+    const delivered = { ...pending, status: 'DELIVERED' as const, attemptCount: 1 }
+    const { mocks } = renderLoggedIn(operatorUser, [captured])
+    mocks.webhookDeliveries
+      .mockResolvedValueOnce({ webhookDeliveries: [pending] })
+      .mockResolvedValue({ webhookDeliveries: [delivered] })
+    const redeliver = vi.spyOn(api, 'redeliverWebhook').mockResolvedValue({ delivery: delivered })
+
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: /^Open / }))
+    expect(await screen.findByText('Payment captured · $125.00')).toBeVisible()
+    expect(mocks.webhookDeliveries).toHaveBeenCalledWith(captured.id)
+
+    await user.click(screen.getByRole('button', { name: /^Redeliver/ }))
+
+    await waitFor(() => expect(redeliver).toHaveBeenCalledWith(captured.id, 'event-0001'))
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Redeliver/ })).not.toBeInTheDocument())
+    expect(screen.getByText('Attempts: 1')).toBeVisible()
+  })
+
   it('runs operator void and reconciliation actions on their permitted states', async () => {
     const user = userEvent.setup()
     const authorized = paymentIntent({
