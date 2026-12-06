@@ -33,50 +33,56 @@ describe('content model validation', () => {
     expect(() => dataString(withData({ label: 12 }), 'label')).toThrow('CONTENT_DATA_INVALID:label')
 
     expect(dataCurrency(testModel, 'currency.code')).toBe('USD')
-    expect(() => dataCurrency(withData({ currency: 'EUR' }), 'currency')).toThrow(
-      'CONTENT_DATA_INVALID:currency',
-    )
+    expect(() => dataCurrency(withData({ currency: 'EUR' }), 'currency')).toThrow('CONTENT_DATA_INVALID:currency')
 
     expect(dataStringRecord(testModel, 'merchantNames')['merchant-demo-01']).toBe('Northstar Goods')
-    expect(() => dataStringRecord(withData({ names: { invalid: 1 } }), 'names'))
-      .toThrow('CONTENT_DATA_INVALID:names')
+    expect(() => dataStringRecord(withData({ names: { invalid: 1 } }), 'names')).toThrow('CONTENT_DATA_INVALID:names')
     expect(dataStringFrom(testModel, 'merchantNames', 'merchant-demo-02')).toBe('Cedar & Coast')
-    expect(() => dataStringFrom(testModel, 'merchantNames', 'unknown'))
-      .toThrow('CONTENT_DATA_INVALID:merchantNames.unknown')
+    expect(() => dataStringFrom(testModel, 'merchantNames', 'unknown')).toThrow(
+      'CONTENT_DATA_INVALID:merchantNames.unknown',
+    )
   })
 
   it('uses only explicit string fallbacks and validates nested content records', () => {
-    expect(dataStringOr(testModel, 'paymentDescriptions', 'unknown', 'API description'))
-      .toBe('API description')
-    expect(dataStringOr(testModel, 'paymentDescriptions', 'intent-demo-created', 'fallback'))
-      .toBe('Online order · #1048')
-    expect(() => dataStringOr(withData({ labels: 'not-a-record' }), 'labels', 'x', 'fallback'))
-      .toThrow('CONTENT_DATA_INVALID:labels')
-    expect(() => dataStringOr(withData({ labels: { x: 1 } }), 'labels', 'x', 'fallback'))
-      .toThrow('CONTENT_DATA_INVALID:labels.x')
+    expect(dataStringOr(testModel, 'paymentDescriptions', 'unknown', 'API description')).toBe('API description')
+    expect(dataStringOr(testModel, 'paymentDescriptions', 'intent-demo-created', 'fallback')).toBe(
+      'Online order · #1048',
+    )
+    expect(() => dataStringOr(withData({ labels: 'not-a-record' }), 'labels', 'x', 'fallback')).toThrow(
+      'CONTENT_DATA_INVALID:labels',
+    )
+    expect(() => dataStringOr(withData({ labels: { x: 1 } }), 'labels', 'x', 'fallback')).toThrow(
+      'CONTENT_DATA_INVALID:labels.x',
+    )
 
     expect(dataKeys(testModel, 'eventTypes')).toEqual(['PAYMENT_CAPTURED', 'PAYMENT_REFUNDED'])
     expect(() => dataKeys(withData({ labels: null }), 'labels')).toThrow('CONTENT_DATA_INVALID:labels')
 
     expect(dataStringAt(testModel, 'profiles', 'operator', 'name')).toBe('Morgan Patel')
-    expect(() => dataStringAt(withData({ profiles: 'invalid' }), 'profiles', 'operator', 'name'))
-      .toThrow('CONTENT_DATA_INVALID:profiles.operator.name')
-    expect(() => dataStringAt(withData({ profiles: { operator: 'invalid' } }), 'profiles', 'operator', 'name'))
-      .toThrow('CONTENT_DATA_INVALID:profiles.operator.name')
-    expect(() => dataStringAt(testModel, 'profiles', 'operator', 'missing'))
-      .toThrow('CONTENT_DATA_INVALID:profiles.operator.missing')
+    expect(() => dataStringAt(withData({ profiles: 'invalid' }), 'profiles', 'operator', 'name')).toThrow(
+      'CONTENT_DATA_INVALID:profiles.operator.name',
+    )
+    expect(() => dataStringAt(withData({ profiles: { operator: 'invalid' } }), 'profiles', 'operator', 'name')).toThrow(
+      'CONTENT_DATA_INVALID:profiles.operator.name',
+    )
+    expect(() => dataStringAt(testModel, 'profiles', 'operator', 'missing')).toThrow(
+      'CONTENT_DATA_INVALID:profiles.operator.missing',
+    )
   })
 
   it('maps known API error codes and falls back without exposing arbitrary messages', () => {
-    expect(errorMessage(testModel, translate, { code: 'AUTH_REQUIRED', message: 'untrusted' }))
-      .toBe('Sign in to continue.')
-    expect(errorMessage(testModel, translate, { code: 'UNMAPPED', message: 'private details' }))
-      .toBe('The request could not be completed. Try again.')
-    expect(errorMessage(testModel, translate, { code: 10, message: 'private details' }))
-      .toBe('The request could not be completed. Try again.')
-    expect(errorMessage(testModel, translate, null))
-      .toBe('The request could not be completed. Try again.')
-    expect(errorMessage(testModel, translate, 'raw exception text'))
-      .toBe('The request could not be completed. Try again.')
+    expect(errorMessage(testModel, translate, { code: 'AUTH_REQUIRED', message: 'untrusted' })).toBe(
+      'Sign in to continue.',
+    )
+    expect(errorMessage(testModel, translate, { code: 'UNMAPPED', message: 'private details' })).toBe(
+      'The request could not be completed. Try again.',
+    )
+    expect(errorMessage(testModel, translate, { code: 10, message: 'private details' })).toBe(
+      'The request could not be completed. Try again.',
+    )
+    expect(errorMessage(testModel, translate, null)).toBe('The request could not be completed. Try again.')
+    expect(errorMessage(testModel, translate, 'raw exception text')).toBe(
+      'The request could not be completed. Try again.',
+    )
   })
 })

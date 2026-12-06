@@ -34,7 +34,9 @@ export function PaymentTable({ payments, onSelect }: PaymentTableProps) {
             <th scope="col">{t('payments.column.status')}</th>
             <th scope="col">{t('payments.column.webhook')}</th>
             <th scope="col">{t('payments.column.created')}</th>
-            <th scope="col"><span className="sr-only">{t('payments.column.open')}</span></th>
+            <th scope="col">
+              <span className="sr-only">{t('payments.column.open')}</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -48,13 +50,19 @@ export function PaymentTable({ payments, onSelect }: PaymentTableProps) {
               </td>
               <td className="merchant-cell">{dataStringFrom(model, 'merchantNames', payment.merchantId)}</td>
               <td className="amount-cell">{formatMoney(payment.amountMinor, payment.currency, model.locale)}</td>
-              <td><StatusBadge status={payment.status} /></td>
               <td>
-                {payment.webhookEventCount > 0
-                    ? <span className="webhook-count">{t('payments.webhooksReceived', { count: numberFormat.format(payment.webhookEventCount) })}</span>
-                    : <span className="muted-copy">{t('payments.waiting')}</span>}
+                <StatusBadge status={payment.status} />
               </td>
-                  <td className="date-cell">{formatDate(payment.createdAt, model.locale)}</td>
+              <td>
+                {payment.webhookEventCount > 0 ? (
+                  <span className="webhook-count">
+                    {t('payments.webhooksReceived', { count: numberFormat.format(payment.webhookEventCount) })}
+                  </span>
+                ) : (
+                  <span className="muted-copy">{t('payments.waiting')}</span>
+                )}
+              </td>
+              <td className="date-cell">{formatDate(payment.createdAt, model.locale)}</td>
               <td>
                 <button
                   aria-label={t('payments.openDescription', {

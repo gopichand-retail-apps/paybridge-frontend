@@ -27,9 +27,7 @@ describe('useIntentAttempts', () => {
 
   it('marks an unknown outcome as awaiting confirmation and reuses the same key for the retry', async () => {
     const { result } = renderHook(() => useIntentAttempts())
-    const send = vi.fn()
-      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockResolvedValueOnce('confirmed')
+    const send = vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce('confirmed')
 
     await act(async () => {
       await expect(result.current.run(capture, send)).rejects.toThrow('Failed to fetch')
@@ -47,7 +45,8 @@ describe('useIntentAttempts', () => {
 
   it('treats a server error as unknown and keeps the key', async () => {
     const { result } = renderHook(() => useIntentAttempts())
-    const send = vi.fn()
+    const send = vi
+      .fn()
       .mockRejectedValueOnce(new ApiError('Unavailable', 503, 'REQUEST_FAILED', ''))
       .mockResolvedValueOnce('confirmed')
 
@@ -61,7 +60,8 @@ describe('useIntentAttempts', () => {
 
   it('resolves the attempt when the server definitely rejects it, so the next try is a new intent', async () => {
     const { result } = renderHook(() => useIntentAttempts())
-    const send = vi.fn()
+    const send = vi
+      .fn()
       .mockRejectedValueOnce(new ApiError('Conflict', 409, 'INVALID_PAYMENT_TRANSITION', 'r1'))
       .mockResolvedValueOnce('done')
 
@@ -78,7 +78,8 @@ describe('useIntentAttempts', () => {
 
   it('clears a pending retry when the retry itself is definitely rejected', async () => {
     const { result } = renderHook(() => useIntentAttempts())
-    const send = vi.fn()
+    const send = vi
+      .fn()
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
       .mockRejectedValueOnce(new ApiError('Conflict', 409, 'PAYMENT_STATE_CONFLICT', 'r2'))
 

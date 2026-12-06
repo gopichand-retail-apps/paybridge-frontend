@@ -1,6 +1,6 @@
-import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useContent } from "../content-context";
+import type { LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { useContent } from '../content-context'
 
 export function OperationsPage({
   eyebrowKey,
@@ -9,14 +9,14 @@ export function OperationsPage({
   icon: Icon,
   children,
 }: {
-  eyebrowKey: string;
-  titleKey: string;
-  descriptionKey: string;
-  icon: LucideIcon;
-  children: ReactNode;
+  eyebrowKey: string
+  titleKey: string
+  descriptionKey: string
+  icon: LucideIcon
+  children: ReactNode
 }) {
-  const { t } = useContent();
-  const title = t(titleKey);
+  const { t } = useContent()
+  const title = t(titleKey)
   return (
     <>
       <div className="page-heading-row">
@@ -29,12 +29,9 @@ export function OperationsPage({
           <Icon aria-hidden="true" size={22} />
         </span>
       </div>
-      <section
-        aria-label={title}
-        className="surface-panel table-panel operations-table-panel"
-      >
+      <section aria-label={title} className="surface-panel table-panel operations-table-panel">
         {children}
       </section>
     </>
-  );
+  )
 }

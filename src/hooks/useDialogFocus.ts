@@ -16,9 +16,7 @@ export function useDialogFocus<T extends HTMLElement>() {
     const dialog = dialogRef.current
     if (!dialog) return
 
-    const previousFocus = document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE_ELEMENTS))
     focusable[0]?.focus()
 

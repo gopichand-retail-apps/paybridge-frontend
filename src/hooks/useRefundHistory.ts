@@ -21,7 +21,8 @@ export function useRefundHistory(paymentId: string | null, refundedAmountMinor: 
   useEffect(() => {
     if (!enabled || paymentId === null) return
     let current = true
-    api.refundHistory(paymentId)
+    api
+      .refundHistory(paymentId)
       .then((history) => {
         if (current) setSettled({ requestKey, outcome: history })
       })
@@ -34,10 +35,11 @@ export function useRefundHistory(paymentId: string | null, refundedAmountMinor: 
   }, [enabled, paymentId, requestKey])
 
   const reload = useCallback(() => setReloads((count) => count + 1), [])
-  const state: RefundHistoryState = settled?.requestKey !== requestKey
-    ? { status: 'loading' }
-    : settled.outcome === 'error'
-      ? { status: 'error' }
-      : { status: 'ready', history: settled.outcome }
+  const state: RefundHistoryState =
+    settled?.requestKey !== requestKey
+      ? { status: 'loading' }
+      : settled.outcome === 'error'
+        ? { status: 'error' }
+        : { status: 'ready', history: settled.outcome }
   return { state, reload }
 }

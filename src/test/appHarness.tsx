@@ -34,9 +34,7 @@ export function mockWorkspace(payments: PaymentIntent[] = [paymentIntent()], ove
 }
 
 export function renderApp() {
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
-    new Response(JSON.stringify(paybridgeModel), { status: 200 }),
-  ))
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(paybridgeModel), { status: 200 })))
   return render(
     <ContentProvider appId="paybridge" modelUrl="/paybridge-model.json">
       <ErrorBoundary>

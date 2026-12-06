@@ -52,8 +52,7 @@ describe('payment details drawer', () => {
     expect(screen.getAllByText('Created').length).toBeGreaterThan(0)
     expect(screen.getByText('approved simulation')).toBeVisible()
     expect(screen.getByText('Captured $0.00')).toBeVisible()
-    expect(screen.getByText('PayBridge stores no PAN, CVV, bank credentials, or live payment tokens.'))
-      .toBeVisible()
+    expect(screen.getByText('PayBridge stores no PAN, CVV, bank credentials, or live payment tokens.')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Simulate authorization' })).toBeEnabled()
     expect(screen.queryByRole('button', { name: 'Capture' })).not.toBeInTheDocument()
     expect(screen.getAllByText('Pending')).toHaveLength(4)
@@ -73,9 +72,7 @@ describe('payment details drawer', () => {
     expect(screen.getByRole('button', { name: 'Capture' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Void' })).not.toBeInTheDocument()
 
-    rerender(
-      <PaymentDetailsDrawer {...drawerProps({ intent: authorized, user: operatorUser, onAction })} />,
-    )
+    rerender(<PaymentDetailsDrawer {...drawerProps({ intent: authorized, user: operatorUser, onAction })} />)
     expect(screen.getByRole('button', { name: 'Void' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Run reconciliation' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Capture' }))
@@ -168,17 +165,19 @@ describe('payment details drawer', () => {
           capturedAmountMinor: 12500,
           refundedAmountMinor: 2500,
           remainingRefundableMinor: 10000,
-          refunds: [{
-            id: 'refund-0001',
-            paymentIntentId: captured.id,
-            actorId: 'user-operator-01',
-            actorName: 'Morgan Patel',
-            reason: 'Customer request',
-            currency: 'USD',
-            amountMinor: 2500,
-            remainingAfterMinor: 10000,
-            createdAt: '2026-10-30T12:20:00Z',
-          }],
+          refunds: [
+            {
+              id: 'refund-0001',
+              paymentIntentId: captured.id,
+              actorId: 'user-operator-01',
+              actorName: 'Morgan Patel',
+              reason: 'Customer request',
+              currency: 'USD',
+              amountMinor: 2500,
+              remainingAfterMinor: 10000,
+              createdAt: '2026-10-30T12:20:00Z',
+            },
+          ],
         },
       },
     })
@@ -187,9 +186,7 @@ describe('payment details drawer', () => {
     expect(screen.getByText('Remaining refundable: $100.00')).toBeVisible()
     expect(screen.getByText('Recorded by Morgan Patel')).toBeVisible()
 
-    rerender(
-      <PaymentDetailsDrawer {...drawerProps({ intent: paymentIntent() })} />,
-    )
+    rerender(<PaymentDetailsDrawer {...drawerProps({ intent: paymentIntent() })} />)
     expect(screen.queryByRole('heading', { name: 'Refund history' })).not.toBeInTheDocument()
   })
 
@@ -226,9 +223,7 @@ describe('payment details drawer', () => {
 
   it('shows safely mapped refund failures and hides refund controls for read-only or settled records', async () => {
     const user = userEvent.setup()
-    const onRefund = vi.fn().mockRejectedValue(
-      new ApiError('untrusted server detail', 409, 'CONFLICT', 'request-1'),
-    )
+    const onRefund = vi.fn().mockRejectedValue(new ApiError('untrusted server detail', 409, 'CONFLICT', 'request-1'))
     const captured = paymentIntent({
       id: 'intent-demo-captured',
       status: 'PARTIALLY_REFUNDED',
@@ -251,14 +246,10 @@ describe('payment details drawer', () => {
       capturedAmountMinor: 12500,
       capturedAt: '2026-10-30T12:05:00Z',
     })
-    rerender(
-      <PaymentDetailsDrawer {...drawerProps({ intent: refundable, user: operatorUser, onRefund })} />,
-    )
+    rerender(<PaymentDetailsDrawer {...drawerProps({ intent: refundable, user: operatorUser, onRefund })} />)
     await user.type(screen.getByLabelText(/Refund amount \(up to \$125\.00\)/), '1.00')
     await user.click(screen.getByRole('button', { name: 'Record refund' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The payment state changed. Refresh and try again.',
-    )
+    expect(await screen.findByRole('alert')).toHaveTextContent('The payment state changed. Refresh and try again.')
     expect(screen.queryByText('untrusted server detail')).not.toBeInTheDocument()
   })
 
@@ -284,9 +275,7 @@ describe('payment details drawer', () => {
     if (backdrop) fireEvent.mouseDown(backdrop)
     expect(onClose).not.toHaveBeenCalled()
 
-    rerender(
-      <PaymentDetailsDrawer {...drawerProps({ intent: captured, onClose })} />,
-    )
+    rerender(<PaymentDetailsDrawer {...drawerProps({ intent: captured, onClose })} />)
     await user.keyboard('{Escape}')
     expect(onClose).toHaveBeenCalledTimes(1)
   })
@@ -328,7 +317,9 @@ describe('payment details drawer', () => {
       expect(screen.getByRole('button', { name: /^Resolve/ })).toBeVisible()
 
       for (const viewer of [merchantUser, auditorUser]) {
-        rerender(<PaymentDetailsDrawer {...drawerProps({ intent: captured, user: viewer, webhookDeliveries: withPending })} />)
+        rerender(
+          <PaymentDetailsDrawer {...drawerProps({ intent: captured, user: viewer, webhookDeliveries: withPending })} />,
+        )
         expect(screen.getByText('Payment captured · $125.00')).toBeVisible()
         expect(screen.queryByRole('button', { name: /^Redeliver/ })).not.toBeInTheDocument()
         expect(screen.queryByRole('button', { name: /^Resolve/ })).not.toBeInTheDocument()
@@ -340,7 +331,11 @@ describe('payment details drawer', () => {
       const onRedeliverWebhook = vi.fn().mockResolvedValue(undefined)
       const onResolveWebhook = vi.fn().mockResolvedValue(undefined)
       renderDrawer({
-        intent: captured, user: operatorUser, webhookDeliveries: withPending, onRedeliverWebhook, onResolveWebhook,
+        intent: captured,
+        user: operatorUser,
+        webhookDeliveries: withPending,
+        onRedeliverWebhook,
+        onResolveWebhook,
       })
 
       await user.click(screen.getByRole('button', { name: /^Redeliver/ }))
@@ -362,9 +357,15 @@ describe('payment details drawer', () => {
       await waitFor(() => expect(onReloadWebhookDeliveries).toHaveBeenCalledTimes(1))
       expect(onAction).toHaveBeenCalledWith('deliver')
 
-      rerender(<PaymentDetailsDrawer {...drawerProps({
-        intent: captured, webhookDeliveries: { status: 'error' }, onReloadWebhookDeliveries,
-      })} />)
+      rerender(
+        <PaymentDetailsDrawer
+          {...drawerProps({
+            intent: captured,
+            webhookDeliveries: { status: 'error' },
+            onReloadWebhookDeliveries,
+          })}
+        />,
+      )
       await user.click(screen.getByRole('button', { name: 'Retry' }))
       expect(onReloadWebhookDeliveries).toHaveBeenCalledTimes(2)
     })

@@ -9,13 +9,13 @@ import {
   ShieldCheck,
   TriangleAlert,
   Webhook,
-} from "lucide-react";
-import type { PaymentIntent } from "../api";
-import { PaymentTable } from "../components/PaymentTable";
-import { useContent } from "../content-context";
-import { dataString } from "../content-schema";
-import { formatMoney } from "../domain/money";
-import type { WorkspaceData } from "../workspace";
+} from 'lucide-react'
+import type { PaymentIntent } from '../api'
+import { PaymentTable } from '../components/PaymentTable'
+import { useContent } from '../content-context'
+import { dataString } from '../content-schema'
+import { formatMoney } from '../domain/money'
+import type { WorkspaceData } from '../workspace'
 
 export function OverviewPage({
   canCreateIntent,
@@ -24,98 +24,93 @@ export function OverviewPage({
   onOpenPayment,
   onShowAll,
 }: {
-  canCreateIntent: boolean;
-  data: WorkspaceData;
-  onCreateIntent: () => void;
-  onOpenPayment: (payment: PaymentIntent) => void;
-  onShowAll: () => void;
+  canCreateIntent: boolean
+  data: WorkspaceData
+  onCreateIntent: () => void
+  onOpenPayment: (payment: PaymentIntent) => void
+  onShowAll: () => void
 }) {
-  const { model, t } = useContent();
-  const { overview, payments } = data;
-  const currency = dataString(model, "currency.code");
-  const numberFormat = new Intl.NumberFormat(model.locale);
+  const { model, t } = useContent()
+  const { overview, payments } = data
+  const currency = dataString(model, 'currency.code')
+  const numberFormat = new Intl.NumberFormat(model.locale)
   const metrics = [
     {
-      label: t("metrics.capturedVolume"),
+      label: t('metrics.capturedVolume'),
       value: formatMoney(overview.capturedAmountMinor, currency, model.locale),
-      note: t("metrics.capturedIntents", {
+      note: t('metrics.capturedIntents', {
         count: numberFormat.format(overview.capturedIntentCount),
       }),
       icon: CircleDollarSign,
-      accent: "mint",
+      accent: 'mint',
     },
     {
-      label: t("metrics.paymentIntents"),
+      label: t('metrics.paymentIntents'),
       value: numberFormat.format(overview.totalIntentCount),
-      note: t("metrics.authorized", {
+      note: t('metrics.authorized', {
         count: numberFormat.format(overview.authorizedIntentCount),
       }),
       icon: CreditCard,
-      accent: "blue",
+      accent: 'blue',
     },
     {
-      label: t("metrics.awaitingAuthorization"),
+      label: t('metrics.awaitingAuthorization'),
       value: numberFormat.format(overview.awaitingAuthorizationCount),
-      note: t("metrics.declined", {
+      note: t('metrics.declined', {
         count: numberFormat.format(overview.declinedCount),
       }),
       icon: Clock3,
-      accent: "amber",
+      accent: 'amber',
     },
     {
-      label: t("metrics.reconciliationMismatches"),
+      label: t('metrics.reconciliationMismatches'),
       value: numberFormat.format(overview.reconciliationMismatchCount),
-      note: t("metrics.pendingWebhooks", {
+      note: t('metrics.pendingWebhooks', {
         count: numberFormat.format(overview.pendingWebhookCount),
       }),
       icon: TriangleAlert,
-      accent: "coral",
+      accent: 'coral',
     },
-  ];
+  ]
   const flow = [
     {
-      key: "state.CREATED",
+      key: 'state.CREATED',
       value: overview.awaitingAuthorizationCount,
-      color: "var(--signal-amber)",
+      color: 'var(--signal-amber)',
     },
     {
-      key: "state.AUTHORIZED",
+      key: 'state.AUTHORIZED',
       value: overview.authorizedIntentCount,
-      color: "var(--signal-blue)",
+      color: 'var(--signal-blue)',
     },
     {
-      key: "state.CAPTURED",
+      key: 'state.CAPTURED',
       value: overview.capturedIntentCount,
-      color: "var(--signal-mint)",
+      color: 'var(--signal-mint)',
     },
     {
-      key: "state.DECLINED",
+      key: 'state.DECLINED',
       value: overview.declinedCount,
-      color: "var(--signal-coral)",
+      color: 'var(--signal-coral)',
     },
-  ];
+  ]
 
   return (
     <>
       <div className="page-heading-row">
         <div>
-          <div className="eyebrow">{t("page.overview.eyebrow")}</div>
-          <h1>{t("page.overview.title")}</h1>
-          <p>{t("page.overview.description")}</p>
+          <div className="eyebrow">{t('page.overview.eyebrow')}</div>
+          <h1>{t('page.overview.title')}</h1>
+          <p>{t('page.overview.description')}</p>
         </div>
         {canCreateIntent && (
-          <button
-            className="primary-button heading-action"
-            onClick={onCreateIntent}
-            type="button"
-          >
-            <CreditCard aria-hidden="true" size={17} />{" "}
-            {t("payments.newIntent")}
+          <button className="primary-button heading-action" onClick={onCreateIntent} type="button">
+            <CreditCard aria-hidden="true" size={17} /> {t('payments.newIntent')}
           </button>
         )}
       </div>
 
-      <section aria-label={t("overview.metricsLabel")} className="metric-grid">
+      <section aria-label={t('overview.metricsLabel')} className="metric-grid">
         {metrics.map(({ label, value, note, icon: Icon, accent }) => (
           <article className="metric-panel" key={label}>
             <div className={`metric-icon metric-icon-${accent}`}>
@@ -129,23 +124,17 @@ export function OverviewPage({
       </section>
 
       <div className="overview-grid">
-        <section
-          aria-labelledby="lifecycle-title"
-          className="surface-panel lifecycle-panel"
-        >
+        <section aria-labelledby="lifecycle-title" className="surface-panel lifecycle-panel">
           <div className="panel-heading">
             <div>
-              <span className="eyebrow">{t("overview.stateDistribution")}</span>
-              <h2 id="lifecycle-title">{t("overview.lifecycle")}</h2>
+              <span className="eyebrow">{t('overview.stateDistribution')}</span>
+              <h2 id="lifecycle-title">{t('overview.lifecycle')}</h2>
             </div>
             <span className="panel-icon">
               <Activity aria-hidden="true" size={17} />
             </span>
           </div>
-          <div
-            aria-label={t("overview.intentsByState")}
-            className="lifecycle-track"
-          >
+          <div aria-label={t('overview.intentsByState')} className="lifecycle-track">
             {flow.map((item) => (
               <span
                 key={item.key}
@@ -153,9 +142,7 @@ export function OverviewPage({
                 title={`${t(item.key)}: ${numberFormat.format(item.value)}`}
               />
             ))}
-            {overview.totalIntentCount === 0 && (
-              <span className="lifecycle-empty" />
-            )}
+            {overview.totalIntentCount === 0 && <span className="lifecycle-empty" />}
           </div>
           <div className="lifecycle-legend">
             {flow.map((item) => (
@@ -168,25 +155,21 @@ export function OverviewPage({
           </div>
           <div className="lifecycle-footnote">
             <span>
-              <ShieldCheck aria-hidden="true" size={15} />{" "}
-              {t("overview.countsScoped")}
+              <ShieldCheck aria-hidden="true" size={15} /> {t('overview.countsScoped')}
             </span>
             <span>
-              {t("overview.total", {
+              {t('overview.total', {
                 count: numberFormat.format(overview.totalIntentCount),
               })}
             </span>
           </div>
         </section>
 
-        <section
-          aria-labelledby="ops-status-title"
-          className="surface-panel ops-status-panel"
-        >
+        <section aria-labelledby="ops-status-title" className="surface-panel ops-status-panel">
           <div className="panel-heading">
             <div>
-              <span className="eyebrow">{t("overview.operationsSignals")}</span>
-              <h2 id="ops-status-title">{t("overview.needsAttention")}</h2>
+              <span className="eyebrow">{t('overview.operationsSignals')}</span>
+              <h2 id="ops-status-title">{t('overview.needsAttention')}</h2>
             </div>
             <span className="panel-icon">
               <BellRing aria-hidden="true" size={17} />
@@ -197,8 +180,8 @@ export function OverviewPage({
               <Webhook aria-hidden="true" size={17} />
             </span>
             <span>
-              <strong>{t("overview.pendingWebhooks")}</strong>
-              <small>{t("overview.webhooksWaiting")}</small>
+              <strong>{t('overview.pendingWebhooks')}</strong>
+              <small>{t('overview.webhooksWaiting')}</small>
             </span>
             <b>{overview.pendingWebhookCount}</b>
           </div>
@@ -207,8 +190,8 @@ export function OverviewPage({
               <TriangleAlert aria-hidden="true" size={17} />
             </span>
             <span>
-              <strong>{t("overview.reconciliationMismatches")}</strong>
-              <small>{t("overview.operatorReview")}</small>
+              <strong>{t('overview.reconciliationMismatches')}</strong>
+              <small>{t('overview.operatorReview')}</small>
             </span>
             <b>{overview.reconciliationMismatchCount}</b>
           </div>
@@ -217,34 +200,27 @@ export function OverviewPage({
               <Banknote aria-hidden="true" size={17} />
             </span>
             <span>
-              <strong>{t("overview.declinedSimulations")}</strong>
-              <small>{t("overview.expectedOutcomes")}</small>
+              <strong>{t('overview.declinedSimulations')}</strong>
+              <small>{t('overview.expectedOutcomes')}</small>
             </span>
             <b>{overview.declinedCount}</b>
           </div>
-          <p className="panel-safety-note">{t("overview.declineNote")}</p>
+          <p className="panel-safety-note">{t('overview.declineNote')}</p>
         </section>
       </div>
 
-      <section
-        aria-labelledby="recent-payments-title"
-        className="surface-panel recent-panel"
-      >
+      <section aria-labelledby="recent-payments-title" className="surface-panel recent-panel">
         <div className="panel-heading recent-heading">
           <div>
-            <span className="eyebrow">{t("overview.latestActivity")}</span>
-            <h2 id="recent-payments-title">{t("overview.recentPayments")}</h2>
+            <span className="eyebrow">{t('overview.latestActivity')}</span>
+            <h2 id="recent-payments-title">{t('overview.recentPayments')}</h2>
           </div>
           <button className="text-button" onClick={onShowAll} type="button">
-            {t("overview.viewAll")}{" "}
-            <ArrowUpRight aria-hidden="true" size={16} />
+            {t('overview.viewAll')} <ArrowUpRight aria-hidden="true" size={16} />
           </button>
         </div>
-        <PaymentTable
-          payments={payments.slice(0, 5)}
-          onSelect={onOpenPayment}
-        />
+        <PaymentTable payments={payments.slice(0, 5)} onSelect={onOpenPayment} />
       </section>
     </>
-  );
+  )
 }

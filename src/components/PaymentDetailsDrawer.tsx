@@ -9,12 +9,7 @@ import {
   LoaderCircle,
   X,
 } from 'lucide-react'
-import type {
-  SessionUser,
-  PaymentIntent,
-  Reconciliation,
-  WebhookEvent,
-} from '../api'
+import type { SessionUser, PaymentIntent, Reconciliation, WebhookEvent } from '../api'
 import { formatDate, formatMoney, formatReference, parseMoneyToMinor } from '../domain/money'
 import { useDialogFocus } from '../hooks/useDialogFocus'
 import type { AwaitingIntent } from '../hooks/useIntentAttempts'
@@ -90,9 +85,11 @@ export function PaymentDetailsDrawer({
     event.preventDefault()
     const amountMinor = parseMoneyToMinor(refundAmount, model.locale)
     if (!amountMinor || amountMinor > remainingRefundMinor) {
-      setRefundError(t('details.refundInvalidAmount', {
-        amount: formatMoney(remainingRefundMinor, intent.currency, model.locale),
-      }))
+      setRefundError(
+        t('details.refundInvalidAmount', {
+          amount: formatMoney(remainingRefundMinor, intent.currency, model.locale),
+        }),
+      )
       return
     }
     if (refundReason.trim().length < 4) {
@@ -109,7 +106,7 @@ export function PaymentDetailsDrawer({
   }
 
   async function retryAwaiting() {
-    if (await onRetryAwaiting() && awaiting?.action === 'refund') setRefundAmount('')
+    if ((await onRetryAwaiting()) && awaiting?.action === 'refund') setRefundAmount('')
   }
 
   return (
@@ -142,7 +139,9 @@ export function PaymentDetailsDrawer({
         <div className="drawer-scroll">
           <section className="drawer-payment-heading">
             <div>
-              <h2 id="payment-details-title">{dataStringOr(model, 'paymentDescriptions', intent.id, intent.description)}</h2>
+              <h2 id="payment-details-title">
+                {dataStringOr(model, 'paymentDescriptions', intent.id, intent.description)}
+              </h2>
               <p>{dataStringFrom(model, 'merchantNames', intent.merchantId)}</p>
             </div>
             <StatusBadge status={intent.status} />
@@ -152,17 +151,29 @@ export function PaymentDetailsDrawer({
             <span>{t('details.intentAmount')}</span>
             <strong>{formatMoney(intent.amountMinor, intent.currency, model.locale)}</strong>
             <div className="amount-subline">
-              <span>{t('details.captured', { amount: formatMoney(intent.capturedAmountMinor, intent.currency, model.locale) })}</span>
-              <span>{t('details.refunded', { amount: formatMoney(intent.refundedAmountMinor, intent.currency, model.locale) })}</span>
+              <span>
+                {t('details.captured', {
+                  amount: formatMoney(intent.capturedAmountMinor, intent.currency, model.locale),
+                })}
+              </span>
+              <span>
+                {t('details.refunded', {
+                  amount: formatMoney(intent.refundedAmountMinor, intent.currency, model.locale),
+                })}
+              </span>
             </div>
           </section>
 
           <section className="drawer-section">
             <div className="section-title-row">
               <h3>{t('details.workflow')}</h3>
-              <span className="simulation-label">{t('details.simulation', {
-                outcome: t(intent.simulationOutcome === 'APPROVE' ? 'payment.approved' : 'payment.declined').toLowerCase(),
-              })}</span>
+              <span className="simulation-label">
+                {t('details.simulation', {
+                  outcome: t(
+                    intent.simulationOutcome === 'APPROVE' ? 'payment.approved' : 'payment.declined',
+                  ).toLowerCase(),
+                })}
+              </span>
             </div>
             <div className="workflow-timeline">
               <TimelineRow title={t('details.intentCreated')} time={intent.createdAt} done />
@@ -191,11 +202,7 @@ export function PaymentDetailsDrawer({
               <span className="role-note">{t(`role.${user.role}`).toLowerCase()}</span>
             </div>
             {awaiting && (
-              <AwaitingConfirmation
-                awaiting={awaiting}
-                busy={busyAction === awaiting.action}
-                onRetry={retryAwaiting}
-              />
+              <AwaitingConfirmation awaiting={awaiting} busy={busyAction === awaiting.action} onRetry={retryAwaiting} />
             )}
             {intent.status === 'CREATED' && canMutate && (
               <ActionButton
@@ -251,7 +258,11 @@ export function PaymentDetailsDrawer({
               <form className="refund-form" onSubmit={(event) => void submitRefund(event)}>
                 <h4>{t('details.refundTitle')}</h4>
                 <label>
-                  <span>{t('details.refundAmount', { amount: formatMoney(remainingRefundMinor, intent.currency, model.locale) })}</span>
+                  <span>
+                    {t('details.refundAmount', {
+                      amount: formatMoney(remainingRefundMinor, intent.currency, model.locale),
+                    })}
+                  </span>
                   <span className="amount-input-wrap">
                     <span aria-hidden="true">{currencySymbol}</span>
                     <input
@@ -272,25 +283,39 @@ export function PaymentDetailsDrawer({
                     value={refundReason}
                   />
                 </label>
-                {(refundError || error) && <p className="form-error" role="alert">{refundError || error}</p>}
+                {(refundError || error) && (
+                  <p className="form-error" role="alert">
+                    {refundError || error}
+                  </p>
+                )}
                 <button
                   className="secondary-button refund-submit"
                   disabled={busyAction !== null || refundAwaiting}
                   type="submit"
                 >
-                  {busyAction === 'refund'
-                    ? <><LoaderCircle className="spin" aria-hidden="true" size={16} /> {t('details.recording')}</>
-                      : <><CircleDollarSign aria-hidden="true" size={16} /> {t('details.recordRefund')}</>}
+                  {busyAction === 'refund' ? (
+                    <>
+                      <LoaderCircle className="spin" aria-hidden="true" size={16} /> {t('details.recording')}
+                    </>
+                  ) : (
+                    <>
+                      <CircleDollarSign aria-hidden="true" size={16} /> {t('details.recordRefund')}
+                    </>
+                  )}
                 </button>
-                  <p className="sandbox-notice">{t('details.refundSafety')}</p>
+                <p className="sandbox-notice">{t('details.refundSafety')}</p>
               </form>
             )}
-            {error && !isOperator && <p className="form-error" role="alert">{error}</p>}
-            {user.role === 'AUDITOR' && (
-              <p className="permission-note">{t('details.auditorReadOnly')}</p>
+            {error && !isOperator && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
             )}
+            {user.role === 'AUDITOR' && <p className="permission-note">{t('details.auditorReadOnly')}</p>}
             {busyAction && busyAction !== 'refund' && (
-              <p className="working-note"><LoaderCircle className="spin" aria-hidden="true" size={15} /> {t('details.working')}</p>
+              <p className="working-note">
+                <LoaderCircle className="spin" aria-hidden="true" size={15} /> {t('details.working')}
+              </p>
             )}
           </section>
 
@@ -314,13 +339,30 @@ export function PaymentDetailsDrawer({
 
           <section className="drawer-section detail-list">
             <h3>{t('details.intentDetails')}</h3>
-            <div><span>{t('details.currency')}</span><strong>{intent.currency}</strong></div>
-            <div><span>{t('details.created')}</span><strong>{formatDate(intent.createdAt, model.locale)}</strong></div>
-            <div><span>{t('details.lastUpdated')}</span><strong>{formatDate(intent.updatedAt, model.locale)}</strong></div>
-            <div><span>{t('details.webhookCount')}</span><strong>{intent.webhookEventCount}</strong></div>
-            <div><span>{t('details.latestReconciliation')}</span><strong>{intent.latestReconciliationResult
-              ? t(`status.${intent.latestReconciliationResult}`)
-              : t('details.notRun')}</strong></div>
+            <div>
+              <span>{t('details.currency')}</span>
+              <strong>{intent.currency}</strong>
+            </div>
+            <div>
+              <span>{t('details.created')}</span>
+              <strong>{formatDate(intent.createdAt, model.locale)}</strong>
+            </div>
+            <div>
+              <span>{t('details.lastUpdated')}</span>
+              <strong>{formatDate(intent.updatedAt, model.locale)}</strong>
+            </div>
+            <div>
+              <span>{t('details.webhookCount')}</span>
+              <strong>{intent.webhookEventCount}</strong>
+            </div>
+            <div>
+              <span>{t('details.latestReconciliation')}</span>
+              <strong>
+                {intent.latestReconciliationResult
+                  ? t(`status.${intent.latestReconciliationResult}`)
+                  : t('details.notRun')}
+              </strong>
+            </div>
           </section>
           <p className="drawer-safety-note">{t('details.safety')}</p>
         </div>

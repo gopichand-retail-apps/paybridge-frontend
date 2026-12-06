@@ -189,7 +189,9 @@ h4 {
   border: 0;
   border-radius: 5px;
   cursor: pointer;
-  transition: color 140ms ease, background 140ms ease;
+  transition:
+    color 140ms ease,
+    background 140ms ease;
 }
 
 .nav-item:hover {
@@ -499,7 +501,10 @@ h4 {
   cursor: pointer;
   font-size: 12px;
   font-weight: 700;
-  transition: background 130ms ease, border-color 130ms ease, transform 130ms ease;
+  transition:
+    background 130ms ease,
+    border-color 130ms ease,
+    transform 130ms ease;
 }
 
 .primary-button {
@@ -1959,7 +1964,9 @@ h4 {
   height: 210px;
   border: 1px solid rgb(217 243 106 / 12%);
   border-radius: 50%;
-  box-shadow: 0 0 0 32px rgb(217 243 106 / 3%), 0 0 0 64px rgb(217 243 106 / 2%);
+  box-shadow:
+    0 0 0 32px rgb(217 243 106 / 3%),
+    0 0 0 64px rgb(217 243 106 / 2%);
   content: '';
   pointer-events: none;
 }
@@ -2184,17 +2191,31 @@ h4 {
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes panel-arrive {
-  from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes drawer-arrive {
-  from { opacity: 0.7; transform: translateX(14px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0.7;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 @media (max-width: 1120px) {

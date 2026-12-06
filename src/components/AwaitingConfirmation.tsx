@@ -17,18 +17,23 @@ interface AwaitingConfirmationProps {
 export function AwaitingConfirmation({ awaiting, busy, onRetry }: AwaitingConfirmationProps) {
   const { model, t } = useContent()
   const currency = dataCurrency(model, 'currency.code')
-  const body = awaiting.action === 'refund'
-    ? t('details.awaiting.refundBody', { amount: formatMoney(awaiting.amountMinor, currency, model.locale) })
-    : t('details.awaiting.body', { action: t(`details.awaiting.action.${awaiting.action}`) })
+  const body =
+    awaiting.action === 'refund'
+      ? t('details.awaiting.refundBody', { amount: formatMoney(awaiting.amountMinor, currency, model.locale) })
+      : t('details.awaiting.body', { action: t(`details.awaiting.action.${awaiting.action}`) })
 
   return (
     <div aria-live="polite" className="awaiting-note">
       <strong>{t('details.awaiting.title')}</strong>
       <p>{body}</p>
       <button className="secondary-button" disabled={busy} onClick={() => void onRetry()} type="button">
-        {busy
-          ? <><LoaderCircle aria-hidden="true" className="spin" size={16} /> {t('details.awaiting.retrying')}</>
-          : t('details.awaiting.retry')}
+        {busy ? (
+          <>
+            <LoaderCircle aria-hidden="true" className="spin" size={16} /> {t('details.awaiting.retrying')}
+          </>
+        ) : (
+          t('details.awaiting.retry')
+        )}
       </button>
     </div>
   )

@@ -11,17 +11,15 @@ describe('awaiting confirmation notice', () => {
     const user = userEvent.setup()
     const onRetry = vi.fn()
     const { container } = renderWithContent(
-      <AwaitingConfirmation
-        awaiting={{ paymentId: 'intent-1', action: 'capture' }}
-        busy={false}
-        onRetry={onRetry}
-      />,
+      <AwaitingConfirmation awaiting={{ paymentId: 'intent-1', action: 'capture' }} busy={false} onRetry={onRetry} />,
     )
 
     expect(screen.getByText('Awaiting confirmation')).toBeVisible()
-    expect(screen.getByText(
-      'We could not confirm that the capture finished. Retrying is safe: PayBridge will not apply it twice.',
-    )).toBeVisible()
+    expect(
+      screen.getByText(
+        'We could not confirm that the capture finished. Retrying is safe: PayBridge will not apply it twice.',
+      ),
+    ).toBeVisible()
     expect(container.querySelector('[aria-live="polite"]')).not.toBeNull()
     await user.click(screen.getByRole('button', { name: 'Retry safely' }))
     expect(onRetry).toHaveBeenCalledTimes(1)
@@ -36,18 +34,14 @@ describe('awaiting confirmation notice', () => {
       />,
     )
 
-    expect(screen.getByText(
-      'We could not confirm the $20.00 refund. Retrying is safe: PayBridge will not record it twice.',
-    )).toBeVisible()
+    expect(
+      screen.getByText('We could not confirm the $20.00 refund. Retrying is safe: PayBridge will not record it twice.'),
+    ).toBeVisible()
   })
 
   it('disables the retry while it is being confirmed', () => {
     renderWithContent(
-      <AwaitingConfirmation
-        awaiting={{ paymentId: 'intent-1', action: 'void' }}
-        busy
-        onRetry={vi.fn()}
-      />,
+      <AwaitingConfirmation awaiting={{ paymentId: 'intent-1', action: 'void' }} busy onRetry={vi.fn()} />,
     )
 
     expect(screen.getByRole('button', { name: 'Confirming…' })).toBeDisabled()

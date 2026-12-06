@@ -133,12 +133,16 @@ const responseSchemas = {
   webhooks: z.object({ webhookEvents: z.array(webhookEventSchema) }),
   webhookDeliveries: z.object({ webhookDeliveries: z.array(webhookDeliverySchema) }),
   webhookDelivery: z.object({ delivery: webhookDeliverySchema }),
-  deliveries: z.object({ deliveries: z.array(z.object({
-    eventId: z.string(),
-    duplicate: z.boolean(),
-    signatureVerified: z.boolean(),
-    status: z.string(),
-  })) }),
+  deliveries: z.object({
+    deliveries: z.array(
+      z.object({
+        eventId: z.string(),
+        duplicate: z.boolean(),
+        signatureVerified: z.boolean(),
+        status: z.string(),
+      }),
+    ),
+  }),
   reconciliations: z.object({ reconciliations: z.array(reconciliationSchema) }),
   reconciliation: z.object({ reconciliation: reconciliationSchema }),
   audits: z.object({ auditEvents: z.array(auditEventSchema) }),
@@ -171,12 +175,7 @@ export class ApiError extends Error {
   readonly code: string
   readonly requestId: string
 
-  constructor(
-    message: string,
-    status: number,
-    code: string,
-    requestId: string,
-  ) {
+  constructor(message: string, status: number, code: string, requestId: string) {
     super(message)
     this.name = 'ApiError'
     this.status = status
@@ -187,11 +186,7 @@ export class ApiError extends Error {
 
 let csrfToken = ''
 
-async function request<T extends z.ZodType>(
-  path: string,
-  schema: T,
-  init: RequestInit = {},
-): Promise<z.output<T>> {
+async function request<T extends z.ZodType>(path: string, schema: T, init: RequestInit = {}): Promise<z.output<T>> {
   const headers = new Headers(init.headers)
   headers.set('X-Request-ID', crypto.randomUUID())
   headers.set('X-Trace-ID', crypto.randomUUID())
@@ -259,89 +254,77 @@ export const api = {
     csrfToken = result.token
   },
   profiles: () => request(`${API_PREFIX}/auth/profiles`, responseSchemas.accounts),
-  login: (accountId: string) => request(`${API_PREFIX}/auth/profile-login`, responseSchemas.user, {
-    method: 'POST',
-    body: JSON.stringify({ accountId }),
-  }),
+  login: (accountId: string) =>
+    request(`${API_PREFIX}/auth/profile-login`, responseSchemas.user, {
+      method: 'POST',
+      body: JSON.stringify({ accountId }),
+    }),
   currentUser: () => request(`${API_PREFIX}/auth/me`, responseSchemas.user),
   logout: async () => {
     await requestNoContent(`${API_PREFIX}/auth/logout`, { method: 'POST' })
     csrfToken = ''
   },
   overview: () => request(`${API_PREFIX}/overview`, responseSchemas.overview),
-  payments: (filters: { status?: string; q?: string; limit?: number } = {}) => request(
-    `${API_PREFIX}/payment-intents${encodeQuery(filters)}`,
-    responseSchemas.payments,
-  ),
-  payment: (id: string) => request(
-    `${API_PREFIX}/payment-intents/${encodeURIComponent(id)}`,
-    responseSchemas.payment,
-  ),
-  refundHistory: (id: string) => request(
-    `${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/refunds`,
-    responseSchemas.refundHistory,
-  ),
-  createIntent: (body: CreateIntentRequest, idempotencyKey: string) => request(
-    `${API_PREFIX}/payment-intents`,
-    responseSchemas.payment,
-    {
+  payments: (filters: { status?: string; q?: string; limit?: number } = {}) =>
+    request(`${API_PREFIX}/payment-intents${encodeQuery(filters)}`, responseSchemas.payments),
+  payment: (id: string) => request(`${API_PREFIX}/payment-intents/${encodeURIComponent(id)}`, responseSchemas.payment),
+  refundHistory: (id: string) =>
+    request(`${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/refunds`, responseSchemas.refundHistory),
+  createIntent: (body: CreateIntentRequest, idempotencyKey: string) =>
+    request(`${API_PREFIX}/payment-intents`, responseSchemas.payment, {
       method: 'POST',
       headers: { 'Idempotency-Key': idempotencyKey },
       body: JSON.stringify(body),
-    },
-  ),
+    }),
   authorize: (id: string, idempotencyKey: string) => action(id, 'authorize', idempotencyKey),
   capture: (id: string, idempotencyKey: string) => action(id, 'capture', idempotencyKey),
   void: (id: string, idempotencyKey: string) => action(id, 'void', idempotencyKey),
-  refund: (id: string, amountMinor: number, reason: string, idempotencyKey: string) => request(
-    `${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/refunds`,
-    responseSchemas.payment,
-    {
+  refund: (id: string, amountMinor: number, reason: string, idempotencyKey: string) =>
+    request(`${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/refunds`, responseSchemas.payment, {
       method: 'POST',
       headers: { 'Idempotency-Key': idempotencyKey },
       body: JSON.stringify({ amountMinor, reason }),
-    },
-  ),
-  deliverWebhooks: (id: string) => request(
-    `${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/webhook-deliveries`,
-    responseSchemas.deliveries,
-    { method: 'POST' },
-  ),
-  webhookDeliveries: (id: string) => request(
-    `${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/webhook-deliveries`,
-    responseSchemas.webhookDeliveries,
-  ),
-  redeliverWebhook: (id: string, eventId: string) => request(
-    `${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/webhook-deliveries/${encodeURIComponent(eventId)}/redeliver`,
-    responseSchemas.webhookDelivery,
-    { method: 'POST' },
-  ),
-  resolveWebhook: (id: string, eventId: string, reason: string) => request(
-    `${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/webhook-deliveries/${encodeURIComponent(eventId)}/resolve`,
-    responseSchemas.webhookDelivery,
-    { method: 'POST', body: JSON.stringify({ reason }) },
-  ),
-  reconcile: (id: string, idempotencyKey: string) => request(
-    `${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/reconcile`,
-    responseSchemas.reconciliation,
-    { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey } },
-  ),
-  webhooks: (intentId?: string) => request(
-    `${API_PREFIX}/webhook-events${encodeQuery({ intentId, limit: 100 })}`,
-    responseSchemas.webhooks,
-  ),
+    }),
+  deliverWebhooks: (id: string) =>
+    request(`${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/webhook-deliveries`, responseSchemas.deliveries, {
+      method: 'POST',
+    }),
+  webhookDeliveries: (id: string) =>
+    request(
+      `${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/webhook-deliveries`,
+      responseSchemas.webhookDeliveries,
+    ),
+  redeliverWebhook: (id: string, eventId: string) =>
+    request(
+      `${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/webhook-deliveries/${encodeURIComponent(eventId)}/redeliver`,
+      responseSchemas.webhookDelivery,
+      { method: 'POST' },
+    ),
+  resolveWebhook: (id: string, eventId: string, reason: string) =>
+    request(
+      `${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/webhook-deliveries/${encodeURIComponent(eventId)}/resolve`,
+      responseSchemas.webhookDelivery,
+      { method: 'POST', body: JSON.stringify({ reason }) },
+    ),
+  reconcile: (id: string, idempotencyKey: string) =>
+    request(`${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/reconcile`, responseSchemas.reconciliation, {
+      method: 'POST',
+      headers: { 'Idempotency-Key': idempotencyKey },
+    }),
+  webhooks: (intentId?: string) =>
+    request(`${API_PREFIX}/webhook-events${encodeQuery({ intentId, limit: 100 })}`, responseSchemas.webhooks),
   reconciliations: () => request(`${API_PREFIX}/reconciliations?limit=100`, responseSchemas.reconciliations),
   auditEvents: () => request(`${API_PREFIX}/audit-events?limit=100`, responseSchemas.audits),
-  reportUiError: () => request(`${API_PREFIX}/client-errors`, responseSchemas.uiError, {
-    method: 'POST',
-    body: JSON.stringify({ eventName: 'ui.error' }),
-  }),
+  reportUiError: () =>
+    request(`${API_PREFIX}/client-errors`, responseSchemas.uiError, {
+      method: 'POST',
+      body: JSON.stringify({ eventName: 'ui.error' }),
+    }),
 }
 
 function action(id: string, operation: string, idempotencyKey: string) {
-  return request(
-    `${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/${operation}`,
-    responseSchemas.payment,
-    { method: 'POST', headers: { 'Idempotency-Key': idempotencyKey } },
-  )
+  return request(`${API_PREFIX}/payment-intents/${encodeURIComponent(id)}/${operation}`, responseSchemas.payment, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })
 }

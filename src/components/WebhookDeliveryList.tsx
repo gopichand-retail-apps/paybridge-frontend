@@ -2,13 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { LoaderCircle, RefreshCw } from 'lucide-react'
 import type { WebhookAttempt, WebhookDelivery } from '../api'
 import { useContent } from '../content-context'
-import {
-  dataCurrency,
-  dataStringOr,
-  errorMessage,
-  type ContentModel,
-  type Translate,
-} from '../content-schema'
+import { dataCurrency, dataStringOr, errorMessage, type ContentModel, type Translate } from '../content-schema'
 import { formatDate, formatMoney } from '../domain/money'
 import type { WebhookDeliveriesState } from '../hooks/useWebhookDeliveries'
 
@@ -194,7 +188,11 @@ function DeliveryRow({ delivery, canOperate, onRedeliver, onResolve }: DeliveryR
           </div>
         </form>
       )}
-      {error && <p className="form-error" role="alert">{error}</p>}
+      {error && (
+        <p className="form-error" role="alert">
+          {error}
+        </p>
+      )}
     </li>
   )
 }
@@ -215,10 +213,12 @@ function AttemptHistory({ attempts }: { attempts: WebhookAttempt[] }) {
     <ol aria-label={t('details.deliveries.attemptsLabel')} className="attempt-list">
       {attempts.map((attempt) => (
         <li className="attempt-row" key={attempt.attemptNo}>
-          <span>{t('details.deliveries.attempt', {
-            number: attempt.attemptNo,
-            time: formatDate(attempt.startedAt, model.locale),
-          })}</span>
+          <span>
+            {t('details.deliveries.attempt', {
+              number: attempt.attemptNo,
+              time: formatDate(attempt.startedAt, model.locale),
+            })}
+          </span>
           <strong>{t(`details.deliveries.outcome.${attempt.outcome}`)}</strong>
         </li>
       ))}

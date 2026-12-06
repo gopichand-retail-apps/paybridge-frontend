@@ -24,8 +24,7 @@ describe('error boundary', () => {
     )
 
     expect(await screen.findByRole('alert')).toHaveTextContent('PayBridge hit an unexpected error.')
-    expect(screen.getByText('A minimal error event was sent without browser details or payment data.'))
-      .toBeVisible()
+    expect(screen.getByText('A minimal error event was sent without browser details or payment data.')).toBeVisible()
     expect(report).toHaveBeenCalledTimes(1)
     expect(consoleError).toHaveBeenCalled()
   })

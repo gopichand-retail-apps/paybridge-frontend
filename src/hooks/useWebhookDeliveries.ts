@@ -23,7 +23,8 @@ export function useWebhookDeliveries(paymentId: string | null, receivedEventCoun
   useEffect(() => {
     if (!enabled || paymentId === null) return
     let current = true
-    api.webhookDeliveries(paymentId)
+    api
+      .webhookDeliveries(paymentId)
       .then((result) => {
         if (current) setSettled({ requestKey, paymentId, outcome: result.webhookDeliveries })
       })
@@ -37,23 +38,29 @@ export function useWebhookDeliveries(paymentId: string | null, receivedEventCoun
 
   const reload = useCallback(() => setReloads((count) => count + 1), [])
 
-  const redeliver = useCallback(async (eventId: string) => {
-    if (paymentId === null) return
-    try {
-      await api.redeliverWebhook(paymentId, eventId)
-    } finally {
-      reload()
-    }
-  }, [paymentId, reload])
+  const redeliver = useCallback(
+    async (eventId: string) => {
+      if (paymentId === null) return
+      try {
+        await api.redeliverWebhook(paymentId, eventId)
+      } finally {
+        reload()
+      }
+    },
+    [paymentId, reload],
+  )
 
-  const resolve = useCallback(async (eventId: string, reason: string) => {
-    if (paymentId === null) return
-    try {
-      await api.resolveWebhook(paymentId, eventId, reason)
-    } finally {
-      reload()
-    }
-  }, [paymentId, reload])
+  const resolve = useCallback(
+    async (eventId: string, reason: string) => {
+      if (paymentId === null) return
+      try {
+        await api.resolveWebhook(paymentId, eventId, reason)
+      } finally {
+        reload()
+      }
+    },
+    [paymentId, reload],
+  )
 
   return { state: stateFor(settled, requestKey, paymentId), reload, redeliver, resolve }
 }

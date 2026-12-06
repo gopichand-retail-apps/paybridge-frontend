@@ -46,7 +46,8 @@ describe('useWebhookDeliveries', () => {
   })
 
   it('reports a failure and recovers on reload', async () => {
-    const spy = vi.spyOn(api, 'webhookDeliveries')
+    const spy = vi
+      .spyOn(api, 'webhookDeliveries')
       .mockRejectedValueOnce(new ApiError('Unavailable', 503, 'REQUEST_FAILED', ''))
       .mockResolvedValueOnce({ webhookDeliveries: [] })
 
@@ -64,10 +65,9 @@ describe('useWebhookDeliveries', () => {
     const spy = vi.spyOn(api, 'webhookDeliveries').mockImplementation(async (id: string) => ({
       webhookDeliveries: [delivery(`event-of-${id}`)],
     }))
-    const { result, rerender } = renderHook(
-      ({ id, count }) => useWebhookDeliveries(id, count, true),
-      { initialProps: { id: 'intent-1', count: 0 } },
-    )
+    const { result, rerender } = renderHook(({ id, count }) => useWebhookDeliveries(id, count, true), {
+      initialProps: { id: 'intent-1', count: 0 },
+    })
     await waitFor(() => expect(result.current.state.status).toBe('ready'))
 
     rerender({ id: 'intent-1', count: 1 })
@@ -83,13 +83,19 @@ describe('useWebhookDeliveries', () => {
 
   it('redelivers and resolves through the API and reloads the list afterwards', async () => {
     const list = vi.spyOn(api, 'webhookDeliveries').mockResolvedValue({ webhookDeliveries: [delivery('event-1')] })
-    const redeliver = vi.spyOn(api, 'redeliverWebhook').mockResolvedValue({ delivery: delivery('event-1', 'DELIVERED') })
+    const redeliver = vi
+      .spyOn(api, 'redeliverWebhook')
+      .mockResolvedValue({ delivery: delivery('event-1', 'DELIVERED') })
     const resolve = vi.spyOn(api, 'resolveWebhook').mockResolvedValue({ delivery: delivery('event-1', 'RESOLVED') })
     const { result } = renderHook(() => useWebhookDeliveries('intent-1', 0, true))
     await waitFor(() => expect(result.current.state.status).toBe('ready'))
 
-    await act(async () => { await result.current.redeliver('event-1') })
-    await act(async () => { await result.current.resolve('event-1', 'Settled by phone') })
+    await act(async () => {
+      await result.current.redeliver('event-1')
+    })
+    await act(async () => {
+      await result.current.resolve('event-1', 'Settled by phone')
+    })
 
     expect(redeliver).toHaveBeenCalledWith('intent-1', 'event-1')
     expect(resolve).toHaveBeenCalledWith('intent-1', 'event-1', 'Settled by phone')
@@ -113,7 +119,9 @@ describe('useWebhookDeliveries', () => {
     const redeliver = vi.spyOn(api, 'redeliverWebhook')
     const { result } = renderHook(() => useWebhookDeliveries(null, 0, false))
 
-    await act(async () => { await result.current.redeliver('event-1') })
+    await act(async () => {
+      await result.current.redeliver('event-1')
+    })
 
     expect(redeliver).not.toHaveBeenCalled()
   })

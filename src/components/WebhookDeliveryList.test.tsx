@@ -77,10 +77,20 @@ describe('webhook delivery list', () => {
             nextAttemptAt: '2026-12-01T09:05:00Z',
             lastErrorCode: 'WEBHOOK_AMOUNT_MISMATCH',
             attempts: [
-              { attemptNo: 1, startedAt: '2026-12-01T09:00:00Z', finishedAt: '2026-12-01T09:00:01Z',
-                outcome: 'ERROR', errorCode: 'ACK_FAILED' },
-              { attemptNo: 2, startedAt: '2026-12-01T09:02:00Z', finishedAt: '2026-12-01T09:02:01Z',
-                outcome: 'REJECTED', errorCode: 'WEBHOOK_AMOUNT_MISMATCH' },
+              {
+                attemptNo: 1,
+                startedAt: '2026-12-01T09:00:00Z',
+                finishedAt: '2026-12-01T09:00:01Z',
+                outcome: 'ERROR',
+                errorCode: 'ACK_FAILED',
+              },
+              {
+                attemptNo: 2,
+                startedAt: '2026-12-01T09:02:00Z',
+                finishedAt: '2026-12-01T09:02:01Z',
+                outcome: 'REJECTED',
+                errorCode: 'WEBHOOK_AMOUNT_MISMATCH',
+              },
             ],
           }),
           delivery({
@@ -95,8 +105,15 @@ describe('webhook delivery list', () => {
             eventId: 'event-done',
             status: 'DELIVERED',
             attemptCount: 1,
-            attempts: [{ attemptNo: 1, startedAt: '2026-12-01T09:00:00Z', finishedAt: null,
-              outcome: 'DELIVERED', errorCode: null }],
+            attempts: [
+              {
+                attemptNo: 1,
+                startedAt: '2026-12-01T09:00:00Z',
+                finishedAt: null,
+                outcome: 'DELIVERED',
+                errorCode: null,
+              },
+            ],
           }),
         ],
       },
@@ -115,8 +132,9 @@ describe('webhook delivery list', () => {
     expect(pending.getByText('Last error: The amount did not match the payment.')).toBeVisible()
     const attempts = within(pending.getByRole('list', { name: 'Attempts for this event' })).getAllByRole('listitem')
     expect(attempts).toHaveLength(2)
-    expect(within(attempts[0] as HTMLElement).getByText(`Attempt 1 · ${formatDate('2026-12-01T09:00:00Z')}`))
-      .toBeVisible()
+    expect(
+      within(attempts[0] as HTMLElement).getByText(`Attempt 1 · ${formatDate('2026-12-01T09:00:00Z')}`),
+    ).toBeVisible()
     expect(within(attempts[0] as HTMLElement).getByText('Delivery error')).toBeVisible()
     expect(within(attempts[1] as HTMLElement).getByText('Rejected by the receiver')).toBeVisible()
 
@@ -157,8 +175,11 @@ describe('webhook delivery list', () => {
           delivery({ eventId: 'e-failed', status: 'FAILED' }),
           delivery({ eventId: 'e-done', status: 'DELIVERED' }),
           delivery({
-            eventId: 'e-resolved', status: 'RESOLVED', resolvedBy: 'user-operator-01',
-            resolutionNote: 'Settled by phone', resolvedAt: '2026-12-01T10:00:00Z',
+            eventId: 'e-resolved',
+            status: 'RESOLVED',
+            resolvedBy: 'user-operator-01',
+            resolutionNote: 'Settled by phone',
+            resolvedAt: '2026-12-01T10:00:00Z',
           }),
         ],
       },
@@ -166,15 +187,20 @@ describe('webhook delivery list', () => {
 
     expect(screen.getAllByRole('button', { name: /^Redeliver/ })).toHaveLength(2)
     expect(screen.getAllByRole('button', { name: /^Resolve/ })).toHaveLength(2)
-    expect(screen.getByText(
-      `Resolved by Morgan Patel on ${formatDate('2026-12-01T10:00:00Z')}: Settled by phone`,
-    )).toBeVisible()
+    expect(
+      screen.getByText(`Resolved by Morgan Patel on ${formatDate('2026-12-01T10:00:00Z')}: Settled by phone`),
+    ).toBeVisible()
   })
 
   it('redelivers one event, shows it working, and disables the controls until the server answers', async () => {
     const user = userEvent.setup()
     let finish: () => void = () => undefined
-    const onRedeliver = vi.fn().mockImplementation(() => new Promise<void>((done) => { finish = done }))
+    const onRedeliver = vi.fn().mockImplementation(
+      () =>
+        new Promise<void>((done) => {
+          finish = done
+        }),
+    )
     renderList({ onRedeliver })
 
     await user.click(screen.getByRole('button', { name: /^Redeliver/ }))

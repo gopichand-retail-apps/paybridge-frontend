@@ -29,12 +29,15 @@ export function WebhookEventsTable({ events }: { events: WebhookEvent[] }) {
           {events.map((event) => (
             <tr key={event.eventId}>
               <td className="mono-cell">{formatReference(event.eventId, 'EVT')}</td>
-              <td><span className="event-type">{dataStringFrom(model, 'eventTypes', event.eventType)}</span></td>
+              <td>
+                <span className="event-type">{dataStringFrom(model, 'eventTypes', event.eventType)}</span>
+              </td>
               <td className="mono-cell">{formatReference(event.paymentIntentId, 'PI')}</td>
               <td className="amount-cell">{formatMoney(event.amountMinor, currency, model.locale)}</td>
               <td>
                 <span className="verified-state">
-                  <i aria-hidden="true" /> {t(event.signatureVerified ? 'operations.signatureVerified' : 'operations.signatureRejected')}
+                  <i aria-hidden="true" />{' '}
+                  {t(event.signatureVerified ? 'operations.signatureVerified' : 'operations.signatureRejected')}
                 </span>
               </td>
               <td className="date-cell">{formatDate(event.receivedAt, model.locale)}</td>
@@ -73,7 +76,9 @@ export function ReconciliationTable({ rows }: { rows: Reconciliation[] }) {
               <td className="amount-cell">{formatMoney(row.expectedCapturedMinor, currency, model.locale)}</td>
               <td className="amount-cell">{formatMoney(row.observedCapturedMinor, currency, model.locale)}</td>
               <td className="amount-cell">{formatMoney(row.expectedRefundedMinor, currency, model.locale)}</td>
-              <td><StatusBadge status={row.result} /></td>
+              <td>
+                <StatusBadge status={row.result} />
+              </td>
               <td className="date-cell">{formatDate(row.reconciledAt, model.locale)}</td>
             </tr>
           ))}
@@ -104,12 +109,16 @@ export function AuditEventsTable({ events }: { events: AuditEvent[] }) {
         <tbody>
           {events.map((event) => (
             <tr key={event.id}>
-              <td><span className="audit-event-name">{dataStringFrom(model, 'auditEvents', event.eventName)}</span></td>
+              <td>
+                <span className="audit-event-name">{dataStringFrom(model, 'auditEvents', event.eventName)}</span>
+              </td>
               <td className="mono-cell">{dataStringFrom(model, 'userNames', event.actorId)}</td>
-              <td className="mono-cell">{dataStringFrom(model, 'entityTypes', event.entityType)} · {formatReference(event.entityId, 'REF')}</td>
-              <td className="muted-copy">{event.merchantId
-                ? dataStringFrom(model, 'merchantNames', event.merchantId)
-                : t('operations.platform')}</td>
+              <td className="mono-cell">
+                {dataStringFrom(model, 'entityTypes', event.entityType)} · {formatReference(event.entityId, 'REF')}
+              </td>
+              <td className="muted-copy">
+                {event.merchantId ? dataStringFrom(model, 'merchantNames', event.merchantId) : t('operations.platform')}
+              </td>
               <td className="date-cell">{formatDate(event.createdAt, model.locale)}</td>
             </tr>
           ))}

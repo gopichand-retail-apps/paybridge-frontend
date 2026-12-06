@@ -27,23 +27,26 @@ export function useIntentAttempts() {
   const [store] = useState(() => createIntentKeyStore())
   const [awaiting, setAwaiting] = useState<Record<string, AwaitingIntent>>({})
 
-  const run = useCallback(async <T,>(attempt: IntentAttempt, send: (key: string) => Promise<T>): Promise<T> => {
-    const key = store.keyFor(attempt.scope, attempt.fingerprint)
-    try {
-      const result = await send(key)
-      store.discard(attempt.scope)
-      setAwaiting((current) => without(current, attempt.scope))
-      return result
-    } catch (cause) {
-      if (isOutcomeUnknown(cause)) {
-        setAwaiting((current) => ({ ...current, [attempt.scope]: attempt.awaiting }))
-      } else {
+  const run = useCallback(
+    async <T>(attempt: IntentAttempt, send: (key: string) => Promise<T>): Promise<T> => {
+      const key = store.keyFor(attempt.scope, attempt.fingerprint)
+      try {
+        const result = await send(key)
         store.discard(attempt.scope)
         setAwaiting((current) => without(current, attempt.scope))
+        return result
+      } catch (cause) {
+        if (isOutcomeUnknown(cause)) {
+          setAwaiting((current) => ({ ...current, [attempt.scope]: attempt.awaiting }))
+        } else {
+          store.discard(attempt.scope)
+          setAwaiting((current) => without(current, attempt.scope))
+        }
+        throw cause
       }
-      throw cause
-    }
-  }, [store])
+    },
+    [store],
+  )
 
   const reset = useCallback(() => {
     store.clear()

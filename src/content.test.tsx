@@ -33,15 +33,17 @@ describe('content provider', () => {
     meta.name = 'description'
     document.head.append(meta)
 
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(JSON.stringify(testModel), { status: 200 }),
-    )
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify(testModel), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
     let translate: Translate = () => ''
 
     render(
       <ContentProvider appId="paybridge" modelUrl="/paybridge-model.json">
-        <ContentProbe onTranslate={(value) => { translate = value }} />
+        <ContentProbe
+          onTranslate={(value) => {
+            translate = value
+          }}
+        />
       </ContentProvider>,
     )
 
@@ -59,9 +61,10 @@ describe('content provider', () => {
   })
 
   it('fails closed when neither the server copy nor the bundled copy belongs to this application', async () => {
-    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(JSON.stringify(testModel), { status: 200 }),
-    ))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify(testModel), { status: 200 })),
+    )
 
     renderProvider('/model.json', 'another-app')
 
@@ -86,20 +89,24 @@ describe('content provider', () => {
     ['non-success response', 503, testModel],
     ['invalid schema', 200, { ...testModel, version: 2 }],
     ['wrong application', 200, { ...testModel, appId: 'another-app' }],
-    ['missing title', 200, {
-      ...testModel,
-      messages: Object.fromEntries(Object.entries(testModel.messages).filter(([key]) => key !== 'meta.title')),
-    }],
-    ['missing description', 200, {
-      ...testModel,
-      messages: Object.fromEntries(
-        Object.entries(testModel.messages).filter(([key]) => key !== 'meta.description'),
-      ),
-    }],
+    [
+      'missing title',
+      200,
+      {
+        ...testModel,
+        messages: Object.fromEntries(Object.entries(testModel.messages).filter(([key]) => key !== 'meta.title')),
+      },
+    ],
+    [
+      'missing description',
+      200,
+      {
+        ...testModel,
+        messages: Object.fromEntries(Object.entries(testModel.messages).filter(([key]) => key !== 'meta.description')),
+      },
+    ],
   ])('renders from the bundled copy with a banner for a %s model response', async (_label, status, model) => {
-    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(
-      new Response(JSON.stringify(model), { status }),
-    ))
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify(model), { status })))
 
     renderProvider('/model.json')
 
@@ -113,9 +120,10 @@ describe('content provider', () => {
   })
 
   it('renders from the bundled copy with a banner when the response is not JSON', async () => {
-    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(
-      new Response('<html>gateway error</html>', { status: 200 }),
-    ))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>().mockResolvedValue(new Response('<html>gateway error</html>', { status: 200 })),
+    )
 
     renderProvider()
 
@@ -134,7 +142,8 @@ describe('content provider', () => {
 
   it('removes the banner once Retry loads the server copy, still fetching without caching', async () => {
     const user = userEvent.setup()
-    const fetchMock = vi.fn<typeof fetch>()
+    const fetchMock = vi
+      .fn<typeof fetch>()
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
       .mockResolvedValue(new Response(JSON.stringify(testModel), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
@@ -154,9 +163,15 @@ describe('content provider', () => {
   it('keeps the banner and the bundled copy when Retry fails again, and disables Retry while it runs', async () => {
     const user = userEvent.setup()
     let settle: (response: Response) => void = () => undefined
-    const fetchMock = vi.fn<typeof fetch>()
+    const fetchMock = vi
+      .fn<typeof fetch>()
       .mockRejectedValueOnce(new TypeError('Failed to fetch'))
-      .mockImplementationOnce(() => new Promise<Response>((resolve) => { settle = resolve }))
+      .mockImplementationOnce(
+        () =>
+          new Promise<Response>((resolve) => {
+            settle = resolve
+          }),
+      )
     vi.stubGlobal('fetch', fetchMock)
 
     renderProvider()

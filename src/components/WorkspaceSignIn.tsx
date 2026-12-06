@@ -16,9 +16,7 @@ interface WorkspaceSignInProps {
 export function WorkspaceSignIn({ accounts, error, busy, isMock, offlineNotice, onLogin }: WorkspaceSignInProps) {
   const { model, t } = useContent()
   const [accountId, setAccountId] = useState(dataString(model, 'defaultProfile'))
-  const selectedAccountId = accounts.some((account) => account.id === accountId)
-    ? accountId
-    : accounts[0]?.id ?? ''
+  const selectedAccountId = accounts.some((account) => account.id === accountId) ? accountId : (accounts[0]?.id ?? '')
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -29,7 +27,9 @@ export function WorkspaceSignIn({ accounts, error, busy, isMock, offlineNotice, 
     <main className="login-screen" data-mode={isMock ? 'mock' : 'server'}>
       <div className="login-aside">
         <div className="login-brand">
-          <span className="brand-mark"><WalletCards aria-hidden="true" size={21} /></span>
+          <span className="brand-mark">
+            <WalletCards aria-hidden="true" size={21} />
+          </span>
           <span>{t('brand.name')}</span>
         </div>
         <div className="login-aside-copy">
@@ -37,8 +37,13 @@ export function WorkspaceSignIn({ accounts, error, busy, isMock, offlineNotice, 
           <h1>{t('signIn.heroTitle')}</h1>
           <p>{t('signIn.heroDescription')}</p>
           <div className="flow-steps" aria-label={t('signIn.lifecycle')}>
-            <span>{t('signIn.intent')}</span><i /><span>{t('signIn.authorize')}</span><i />
-            <span>{t('signIn.capture')}</span><i /><span>{t('signIn.reconcile')}</span>
+            <span>{t('signIn.intent')}</span>
+            <i />
+            <span>{t('signIn.authorize')}</span>
+            <i />
+            <span>{t('signIn.capture')}</span>
+            <i />
+            <span>{t('signIn.reconcile')}</span>
           </div>
         </div>
         <div className="login-aside-footer">
@@ -55,7 +60,9 @@ export function WorkspaceSignIn({ accounts, error, busy, isMock, offlineNotice, 
           <p className="login-description">{t('signIn.description')}</p>
 
           <form onSubmit={submit}>
-            <label className="field-label" htmlFor="workspace-profile">{t('signIn.profile')}</label>
+            <label className="field-label" htmlFor="workspace-profile">
+              {t('signIn.profile')}
+            </label>
             <div className="select-with-icon">
               <LockKeyhole aria-hidden="true" size={17} />
               <select
@@ -71,10 +78,12 @@ export function WorkspaceSignIn({ accounts, error, busy, isMock, offlineNotice, 
                 ))}
               </select>
             </div>
-            <p className="field-hint">
-              {t('signIn.profileHint')}
-            </p>
-            {error && <p className="form-error" role="alert">{error}</p>}
+            <p className="field-hint">{t('signIn.profileHint')}</p>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
             <button className="primary-button login-submit" disabled={busy || accounts.length === 0} type="submit">
               <span>{busy ? t('signIn.opening') : t('signIn.continue')}</span>
               <ArrowUpRight aria-hidden="true" size={18} />

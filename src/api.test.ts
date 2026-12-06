@@ -99,8 +99,7 @@ describe('API request handling', () => {
     expect(await api.profiles()).toEqual({ accounts: [] })
     expect(await api.currentUser()).toEqual(userResponse)
     expect(await api.overview()).toEqual(overviewResponse)
-    expect(await api.payments({ q: 'a b', status: 'CAPTURED', limit: 25 }))
-      .toEqual({ paymentIntents: [intent] })
+    expect(await api.payments({ q: 'a b', status: 'CAPTURED', limit: 25 })).toEqual({ paymentIntents: [intent] })
     expect(await api.payments()).toEqual({ paymentIntents: [] })
     expect(await api.payments({ q: '', limit: 0 })).toEqual({ paymentIntents: [] })
     expect(await api.payment('intent/a b')).toEqual({ paymentIntent: intent, duplicate: false })
@@ -124,30 +123,37 @@ describe('API request handling', () => {
       .mockResolvedValueOnce(jsonResponse({ paymentIntent: intent, duplicate: false }))
       .mockResolvedValueOnce(jsonResponse({ paymentIntent: intent, duplicate: false }))
       .mockResolvedValueOnce(jsonResponse({ paymentIntent: intent, duplicate: false }))
-      .mockResolvedValueOnce(jsonResponse({
-        deliveries: [{ eventId: 'event-1', duplicate: false, signatureVerified: true, status: 'DELIVERED' }],
-      }))
-      .mockResolvedValueOnce(jsonResponse({
-        reconciliation: {
-          id: 'recon-1',
-          paymentIntentId: intent.id,
-          expectedCapturedMinor: 12500,
-          observedCapturedMinor: 12500,
-          expectedRefundedMinor: 0,
-          observedRefundedMinor: 0,
-          result: 'MATCHED',
-          reconciledAt: '2026-10-30T12:15:00Z',
-        },
-      }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          deliveries: [{ eventId: 'event-1', duplicate: false, signatureVerified: true, status: 'DELIVERED' }],
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({
+          reconciliation: {
+            id: 'recon-1',
+            paymentIntentId: intent.id,
+            expectedCapturedMinor: 12500,
+            observedCapturedMinor: 12500,
+            expectedRefundedMinor: 0,
+            observedRefundedMinor: 0,
+            result: 'MATCHED',
+            reconciledAt: '2026-10-30T12:15:00Z',
+          },
+        }),
+      )
       .mockResolvedValueOnce(jsonResponse({ webhookEvents: [] }))
       .mockResolvedValueOnce(jsonResponse({ accepted: true }))
 
-    await api.createIntent({
-      amountMinor: 12500,
-      currency: 'USD',
-      description: 'Synthetic order',
-      simulationOutcome: 'APPROVE',
-    }, 'create-key-0001')
+    await api.createIntent(
+      {
+        amountMinor: 12500,
+        currency: 'USD',
+        description: 'Synthetic order',
+        simulationOutcome: 'APPROVE',
+      },
+      'create-key-0001',
+    )
     await api.authorize(intent.id, 'authorize-key-01')
     await api.capture(intent.id, 'capture-key-001')
     await api.void(intent.id, 'void-key-00001')
@@ -179,13 +185,20 @@ describe('API request handling', () => {
 
   it('maps structured and malformed error responses without trusting unvalidated bodies', async () => {
     mockedFetch()
-      .mockResolvedValueOnce(jsonResponse({
-        error: { code: 'ROLE_REQUIRED', message: 'Restricted', requestId: 'request-safe-01' },
-      }, 403))
-      .mockResolvedValueOnce(new Response('not json', {
-        status: 503,
-        headers: { 'X-Request-ID': 'request-header-01' },
-      }))
+      .mockResolvedValueOnce(
+        jsonResponse(
+          {
+            error: { code: 'ROLE_REQUIRED', message: 'Restricted', requestId: 'request-safe-01' },
+          },
+          403,
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response('not json', {
+          status: 503,
+          headers: { 'X-Request-ID': 'request-header-01' },
+        }),
+      )
 
     const structured = await api.overview().catch((cause: unknown) => cause)
     expect(structured).toBeInstanceOf(ApiError)
@@ -233,9 +246,14 @@ describe('API request handling', () => {
     expect(postHeaders.get('X-XSRF-TOKEN')).toBe('csrf-token')
     expect(laterHeaders.has('X-XSRF-TOKEN')).toBe(false)
 
-    mockedFetch().mockResolvedValueOnce(jsonResponse({
-      error: { code: 'ACCESS_DENIED', message: 'Blocked', requestId: 'request-no-content-01' },
-    }, 403))
+    mockedFetch().mockResolvedValueOnce(
+      jsonResponse(
+        {
+          error: { code: 'ACCESS_DENIED', message: 'Blocked', requestId: 'request-no-content-01' },
+        },
+        403,
+      ),
+    )
     const cause = await api.logout().catch((error: unknown) => error)
     expect(cause).toBeInstanceOf(ApiError)
     expect(cause).toMatchObject({ status: 403, code: 'ACCESS_DENIED', requestId: 'request-no-content-01' })
@@ -321,13 +339,15 @@ describe('PB-03 webhook deliveries', () => {
     resolvedBy: null,
     resolutionNote: null,
     resolvedAt: null,
-    attempts: [{
-      attemptNo: 1,
-      startedAt: '2026-12-01T09:00:00Z',
-      finishedAt: '2026-12-01T09:00:01Z',
-      outcome: 'REJECTED',
-      errorCode: 'WEBHOOK_AMOUNT_MISMATCH',
-    }],
+    attempts: [
+      {
+        attemptNo: 1,
+        startedAt: '2026-12-01T09:00:00Z',
+        finishedAt: '2026-12-01T09:00:01Z',
+        outcome: 'REJECTED',
+        errorCode: 'WEBHOOK_AMOUNT_MISMATCH',
+      },
+    ],
   }
 
   it('lists the deliveries of one encoded payment and keeps nullable fields null', async () => {
@@ -373,8 +393,9 @@ describe('PB-03 webhook deliveries', () => {
   })
 
   it('surfaces the conflict code so the screen can say the event already changed', async () => {
-    mockedFetch().mockResolvedValueOnce(jsonResponse(
-      { error: { code: 'INVALID_WEBHOOK_STATE', message: 'x', requestId: 'r' } }, 409))
+    mockedFetch().mockResolvedValueOnce(
+      jsonResponse({ error: { code: 'INVALID_WEBHOOK_STATE', message: 'x', requestId: 'r' } }, 409),
+    )
 
     const cause = await api.redeliverWebhook('intent-1', 'event-1').catch((error: unknown) => error)
 
