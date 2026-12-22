@@ -38,6 +38,9 @@ function App() {
     setPageError,
     toast,
     setToast,
+    applyRefund,
+    staleRefundId,
+    setStaleRefundId,
     refreshWorkspace,
     handleLogin,
     handleLogout,
@@ -60,6 +63,8 @@ function App() {
     attempts,
     selectedPayment,
     setSelectedPayment,
+    applyRefund,
+    setStaleRefundId,
     refreshWorkspace,
     setPageError,
     setToast,
@@ -147,6 +152,7 @@ function App() {
             <PaymentDetailsDrawer
               awaiting={attempts.awaitingFor(selectedPayment.id)}
               busyAction={busyAction}
+              onRetryRefresh={selectedPayment.id === staleRefundId && !isRefreshing ? handleRefresh : undefined}
               error={drawerError}
               events={workspace.webhooks}
               intent={selectedPayment}

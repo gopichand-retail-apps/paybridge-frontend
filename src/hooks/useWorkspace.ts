@@ -24,6 +24,7 @@ export function useWorkspace({ onSignedOut }: { onSignedOut: () => void }) {
   const [isLoggingIn, setIsLoggingIn] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
   const [pageError, setPageError] = useState('')
+  const [staleRefundId, setStaleRefundId] = useState<string | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
   const deferredSearch = useDeferredValue(search.trim())
 
@@ -70,6 +71,7 @@ export function useWorkspace({ onSignedOut }: { onSignedOut: () => void }) {
           setSelectedPayment((current) =>
             current ? (data.payments.find((payment) => payment.id === current.id) ?? null) : null,
           )
+          setStaleRefundId(null)
           setPageError('')
         })
         .catch((cause: unknown) => {
@@ -121,6 +123,7 @@ export function useWorkspace({ onSignedOut }: { onSignedOut: () => void }) {
   async function refreshWorkspace(): Promise<WorkspaceData> {
     const next = await fetchWorkspaceData()
     setWorkspace(next)
+    setStaleRefundId(null)
     setPageError('')
     return next
   }
@@ -151,6 +154,8 @@ export function useWorkspace({ onSignedOut }: { onSignedOut: () => void }) {
     try {
       await api.logout()
       onSignedOut()
+      setStaleRefundId(null)
+      setPageError('')
       await api.csrf()
       setAccounts(await loadWorkspaceProfiles())
       setUser(null)
@@ -186,6 +191,15 @@ export function useWorkspace({ onSignedOut }: { onSignedOut: () => void }) {
     setPage,
     selectedPayment,
     setSelectedPayment,
+    staleRefundId,
+    setStaleRefundId,
+    applyRefund(payment: PaymentIntent) {
+      setSelectedPayment((current) => (current?.id === payment.id ? payment : current))
+      setWorkspace(
+        (current) =>
+          current && { ...current, payments: current.payments.map((row) => (row.id === payment.id ? payment : row)) },
+      )
+    },
     search,
     setSearch,
     statusFilter,

@@ -332,3 +332,7 @@ identity, or a real processor.
 Start with [README.md](../README.md) and this guide. The companion repository is [paybridge-backend](https://github.com/gopichand-retail-apps/paybridge-backend); clone the pair as siblings when using the existing local integration/model contract. This guide is inside the current repository and does not depend on a parent-folder architecture file to exist.
 
 Update this guide when owned source, routes, persistence, identity, UI states, egress, or deployment behavior changes. Coordinate public contract changes with the companion repository and tests. Preserve existing data, run isolated checks with synthetic records, record failures, and review release and infrastructure changes before publication.
+
+## Refund confirmation
+
+The refund form treated a failed overview read as a failed write. Apply the confirmed payment to the list and drawer first. Retry stale workspace reads separately. Only an ambiguous write retains its payload and key.

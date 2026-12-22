@@ -32,6 +32,7 @@ export function PaymentRefundForm({
 
   async function submitRefund(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (busy || disabled) return
     const amountMinor = parseMoneyToMinor(amount, model.locale)
     if (!amountMinor || amountMinor > remainingRefundMinor) {
       setRefundError(
@@ -48,7 +49,10 @@ export function PaymentRefundForm({
 
     setRefundError('')
     try {
-      if (await onRefund(amountMinor, refundReason.trim())) onAmountChange('')
+      if (await onRefund(amountMinor, refundReason.trim())) {
+        onAmountChange('')
+        setRefundReason(dataString(model, 'defaultRefundReason'))
+      }
     } catch (cause) {
       setRefundError(errorMessage(model, t, cause))
     }
@@ -66,7 +70,7 @@ export function PaymentRefundForm({
         <span className="amount-input-wrap">
           <span aria-hidden="true">{currencySymbol}</span>
           <input
-            disabled={disabled}
+            disabled={busy || disabled}
             inputMode="decimal"
             onChange={(event) => onAmountChange(event.target.value)}
             placeholder={t('details.refundPlaceholder')}
@@ -77,7 +81,7 @@ export function PaymentRefundForm({
       <label>
         <span>{t('details.refundReason')}</span>
         <input
-          disabled={disabled}
+          disabled={busy || disabled}
           maxLength={160}
           onChange={(event) => setRefundReason(event.target.value)}
           value={refundReason}

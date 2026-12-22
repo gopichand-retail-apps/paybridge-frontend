@@ -7,6 +7,8 @@ import { errorMessage, isStateConflict, type Toast, type WorkspaceData } from '.
 import type { useIntentAttempts } from './useIntentAttempts'
 
 type PaymentActionsInput = {
+  applyRefund: (payment: PaymentIntent) => void
+  setStaleRefundId: (id: string) => void
   attempts: ReturnType<typeof useIntentAttempts>
   selectedPayment: PaymentIntent | null
   setSelectedPayment: Dispatch<SetStateAction<PaymentIntent | null>>
@@ -21,6 +23,8 @@ type PaymentActionsInput = {
  */
 export function usePaymentActions({
   attempts,
+  applyRefund,
+  setStaleRefundId,
   selectedPayment,
   setSelectedPayment,
   refreshWorkspace,
@@ -116,12 +120,12 @@ export function usePaymentActions({
 
   /** Resolves true once the server confirmed the refund, false while its outcome is still unknown. */
   async function handleRefund(amountMinor: number, reason: string): Promise<boolean> {
-    if (!selectedPayment) return false
+    if (!selectedPayment || busyAction) return false
     const paymentId = selectedPayment.id
     setBusyAction('refund')
     setDrawerError('')
     try {
-      await attempts.run(
+      const result = await attempts.run(
         {
           scope: `${paymentId}:refund`,
           fingerprint: `${amountMinor}|${reason}`,
@@ -129,19 +133,21 @@ export function usePaymentActions({
         },
         (key) => api.refund(paymentId, amountMinor, reason, key),
       )
+      applyRefund(result.paymentIntent)
     } catch (cause) {
       if (isStateConflict(cause)) await resyncPayment(paymentId)
       setBusyAction(null)
       if (isOutcomeUnknown(cause)) return false
       throw cause
     }
-    try {
-      const data = await refreshWorkspace()
-      setSelectedPayment(data.payments.find((payment) => payment.id === paymentId) ?? null)
-      setToast({ message: t('app.refundRecorded'), kind: 'success' })
-    } finally {
-      setBusyAction(null)
-    }
+    setToast({ message: t('app.refundRecorded'), kind: 'success' })
+    // The write has settled. A failed read must never be a reason to resubmit it.
+    void refreshWorkspace()
+      .catch(() => {
+        setStaleRefundId(paymentId)
+        setPageError(t('app.refundStale'))
+      })
+      .finally(() => setBusyAction(null))
     return true
   }
 

@@ -150,7 +150,7 @@ export function WorkspaceShell({
                 onClick={onDismissError}
                 type="button"
               >
-                {t('app.dismissError')}
+                &times;
               </button>
             </div>
           )}

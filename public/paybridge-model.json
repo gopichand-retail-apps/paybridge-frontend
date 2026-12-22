@@ -54,6 +54,7 @@
     "app.refreshed": "Workspace data refreshed.",
     "app.duplicateIntent": "Existing intent loaded safely.",
     "app.intentCreated": "Payment intent created.",
+    "app.refundStale": "Refund confirmed. Workspace totals may be out of date.",
     "app.refundRecorded": "Simulated refund recorded.",
     "app.action.authorize": "Authorization simulation completed.",
     "app.action.capture": "Simulated capture recorded.",

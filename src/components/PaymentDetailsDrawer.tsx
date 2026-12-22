@@ -25,6 +25,7 @@ interface PaymentDetailsDrawerProps {
   /** A write on this payment whose outcome is still unconfirmed, if any. */
   awaiting: AwaitingIntent | null
   refundHistory: RefundHistoryState
+  onRetryRefresh?: (() => Promise<void>) | undefined
   onClose: () => void
   onAction: (action: PaymentAction) => Promise<void>
   /** Resolves true once the server confirmed the refund; false while its outcome is still unknown. */
@@ -48,6 +49,7 @@ export function PaymentDetailsDrawer({
   error,
   awaiting,
   refundHistory,
+  onRetryRefresh,
   onClose,
   onAction,
   onRefund,
@@ -127,6 +129,14 @@ export function PaymentDetailsDrawer({
             paymentReconciliations={paymentReconciliations}
           />
 
+          {onRetryRefresh && (
+            <div role="alert">
+              {t('app.refundStale')}{' '}
+              <button className="secondary-button" onClick={() => void onRetryRefresh()} type="button">
+                {t('app.refresh')}
+              </button>
+            </div>
+          )}
           <PaymentActionsSection
             awaiting={awaiting}
             busyAction={busyAction}
