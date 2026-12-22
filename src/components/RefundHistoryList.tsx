@@ -42,7 +42,9 @@ export function RefundHistoryList({ remainingRefundableMinor, state, onRetry }: 
       )}
       {state.status === 'ready' && state.history.refunds.length > 0 && (
         <ol aria-label={t('details.refunds.listLabel')} className="refund-list">
-          {state.history.refunds.map((refund) => <RefundRow key={refund.id} refund={refund} />)}
+          {state.history.refunds.map((refund) => (
+            <RefundRow key={refund.id} refund={refund} />
+          ))}
         </ol>
       )}
     </section>
@@ -57,10 +59,12 @@ function RefundRow({ refund }: { refund: Refund }) {
     <li className="refund-row">
       <div className="refund-row-head">
         <strong>{t('details.refunds.reference', { reference: formatReference(refund.id, 'RF') })}</strong>
-        <span>{t('details.refunds.amountWithCurrency', {
-          amount: money(refund.amountMinor),
-          currency: refund.currency,
-        })}</span>
+        <span>
+          {t('details.refunds.amountWithCurrency', {
+            amount: money(refund.amountMinor),
+            currency: refund.currency,
+          })}
+        </span>
       </div>
       <p className="refund-row-reason">{refund.reason}</p>
       <p className="refund-row-meta">

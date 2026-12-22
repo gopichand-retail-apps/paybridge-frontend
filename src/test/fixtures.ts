@@ -1,11 +1,4 @@
-import type {
-  AuditEvent,
-  Overview,
-  PaymentIntent,
-  Reconciliation,
-  SessionUser,
-  WebhookEvent,
-} from '../api'
+import type { AuditEvent, Overview, PaymentIntent, Reconciliation, SessionUser, WebhookEvent } from '../api'
 
 export const merchantUser: SessionUser = {
   id: 'user-merchant-01',

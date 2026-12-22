@@ -1,6 +1,6 @@
 # APP-05 PayBridge - Agent Instructions
 
-This repository owns the PayBridge frontend. Before changes, read `~/Downloads/PORTFOLIO_COMPLETE_AGENT_PLAYBOOK.md` and `~/Downloads/APP-05_PAYBRIDGE.md`; those are the full architecture, UX, security, and delivery requirements.
+This repository owns the PayBridge frontend. Before changes, read `README.md` and `docs/architecture.md` in this repository, and `docs/openapi.yaml` in the sibling `paybridge-backend` repository, which holds the API contract.
 
 ## Mandatory Frontend Content Model
 All frontend-visible copy and synthetic display content must come from `public/paybridge-model.json` (`version`, `appId`, `locale`, `messages`, `data`), validated strictly with Zod and fetched with `cache: "no-store"` through the shared provider. Do not retain hardcoded UI copy or English fallbacks. Include accessibility labels, alt text, placeholders, empty/loading/error/success states, and seeded labels. Map API errors by code, never raw messages. Keep payment status, authorization, refunds, and reconciliation authoritative in the backend; the frontend must never store card data or claim live funds. Test model replacement and fail on missing keys.

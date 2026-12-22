@@ -10,9 +10,7 @@ describe('new payment dialog', () => {
   it('validates amount and description before submitting', async () => {
     const user = userEvent.setup()
     const onCreate = vi.fn().mockResolvedValue(undefined)
-    renderWithContent(
-      <NewPaymentDialog busy={false} error="" onClose={vi.fn()} onCreate={onCreate} />,
-    )
+    renderWithContent(<NewPaymentDialog busy={false} error="" onClose={vi.fn()} onCreate={onCreate} />)
 
     await user.clear(screen.getByLabelText(/Amount \(USD\)/))
     await user.type(screen.getByLabelText(/Amount \(USD\)/), '0')
@@ -32,9 +30,7 @@ describe('new payment dialog', () => {
   it('submits only synthetic request fields and rotates its idempotency key after edits', async () => {
     const user = userEvent.setup()
     const onCreate = vi.fn().mockResolvedValue(undefined)
-    renderWithContent(
-      <NewPaymentDialog busy={false} error="" onClose={vi.fn()} onCreate={onCreate} />,
-    )
+    renderWithContent(<NewPaymentDialog busy={false} error="" onClose={vi.fn()} onCreate={onCreate} />)
 
     await user.click(screen.getByRole('button', { name: 'Create intent' }))
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1))
@@ -78,9 +74,7 @@ describe('new payment dialog', () => {
     )
     expect(screen.getByRole('alert')).toHaveTextContent('The server could not create the intent.')
 
-    rerender(
-      <NewPaymentDialog busy onClose={onClose} error="" onCreate={vi.fn()} />,
-    )
+    rerender(<NewPaymentDialog busy onClose={onClose} error="" onCreate={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Creating…' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Close dialog' })).toBeDisabled()
     await user.keyboard('{Escape}')

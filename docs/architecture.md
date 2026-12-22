@@ -82,12 +82,12 @@ The browser must not grant roles or confirm prices, balances, payments, stock, o
 | [src/main.tsx](../src/main.tsx)                                                                                | Web entry and composition                                          |
 | [src/api.ts](../src/api.ts)                                                                                    | API transport and response boundary                                |
 | [src/config.ts](../src/config.ts)                                                                              | Build-time API mode selection                                      |
-| [src/content.tsx](../src/content.tsx)                                                                          | Content loading/provider contract                                  |
+| [src/content.tsx](../src/content.tsx)<br>[src/content-bundled.ts](../src/content-bundled.ts)                                                                          | Content loading/provider contract                                  |
 | [src/content-schema.ts](../src/content-schema.ts)                                                              | Runtime boundary validation                                        |
-| [src/App.tsx](../src/App.tsx)<br>[src/components/NewPaymentDialog.tsx](../src/components/NewPaymentDialog.tsx) | Screens, composition, and interaction owners; see screen inventory |
+| [src/App.tsx](../src/App.tsx)<br>[src/pages/WorkspaceRoutes.tsx](../src/pages/WorkspaceRoutes.tsx)<br>[src/pages](../src/pages)<br>[src/hooks/useWorkspace.ts](../src/hooks/useWorkspace.ts)<br>[src/hooks/usePaymentActions.ts](../src/hooks/usePaymentActions.ts)<br>[src/workspace.ts](../src/workspace.ts)<br>[src/components/WorkspaceShell.tsx](../src/components/WorkspaceShell.tsx)<br>[src/components/NewPaymentDialog.tsx](../src/components/NewPaymentDialog.tsx) | Screens, route switch, shell, and interaction owners; see screen inventory |
 | [src/domain/money.ts](../src/domain/money.ts)<br>[src/hooks/useDialogFocus.ts](../src/hooks/useDialogFocus.ts) | Client hooks, presentation state, and domain adapters              |
 | [src/domain/intentKeys.ts](../src/domain/intentKeys.ts)<br>[src/hooks/useIntentAttempts.ts](../src/hooks/useIntentAttempts.ts) | Stable intent key store and the awaiting-confirmation lifecycle (PB-01) |
-| [src/hooks/useRefundHistory.ts](../src/hooks/useRefundHistory.ts)<br>[src/components/RefundHistoryList.tsx](../src/components/RefundHistoryList.tsx)<br>[src/components/AwaitingConfirmation.tsx](../src/components/AwaitingConfirmation.tsx) | Server refund history and the unconfirmed-write notice (PB-02) |
+| [src/components/PaymentDetailsDrawer.tsx](../src/components/PaymentDetailsDrawer.tsx)<br>[src/components/PaymentWorkflowSection.tsx](../src/components/PaymentWorkflowSection.tsx)<br>[src/components/PaymentActionsSection.tsx](../src/components/PaymentActionsSection.tsx)<br>[src/components/PaymentRefundForm.tsx](../src/components/PaymentRefundForm.tsx)<br>[src/hooks/useRefundHistory.ts](../src/hooks/useRefundHistory.ts)<br>[src/components/RefundHistoryList.tsx](../src/components/RefundHistoryList.tsx)<br>[src/components/AwaitingConfirmation.tsx](../src/components/AwaitingConfirmation.tsx)<br>[src/hooks/useWebhookDeliveries.ts](../src/hooks/useWebhookDeliveries.ts)<br>[src/components/WebhookDeliveryList.tsx](../src/components/WebhookDeliveryList.tsx) | Payment details drawer sections, refund history, webhook delivery receipts, and unconfirmed-write notice (PB-02, PB-03, PB-D1) |
 | [src/App.css](../src/App.css)<br>[src/index.css](../src/index.css)                                             | Authored styling and adaptation rules                              |
 | [public/paybridge-model.json](../public/paybridge-model.json)                                                  | Active public content/locale contract; no private credentials      |
 | [e2e](../e2e)                                                                                                  | Existing test/support directory; configured does not mean rerun    |
@@ -172,7 +172,7 @@ sequenceDiagram
   Merchant->>UI: Deliver pending webhook
   UI->>API: POST webhook-deliveries
   API->>Hook: HMAC-sign exact serialized payload and receive
-  Hook->>DB: Verify signature and deduplicate event
+  Hook->>DB: Verify signature and replay window, then apply the event once
   Operator->>UI: Reconcile intent
   UI->>API: POST reconcile + idempotency key
   API->>DB: Compare amounts and save reconciliation/audit record
@@ -208,7 +208,7 @@ Requests must use the implemented routes and validation; The API and event contr
 
 ## 8. Security, privacy, and egress
 
-Current release limitation: **No processor is contacted and no funds move. Formatting, durable webhook secrets, identity, and hosting still need work. The additional responsive check that failed at baseline passed on 2026-11-24 after PB-04.**
+Current release limitation: **No processor is contacted and no funds move. Durable webhook secrets, identity, and hosting still need work. The additional responsive check that failed at baseline passed on 2026-11-24 after PB-04.**
 
 Only the local simulator controls in the current source are implemented. CORS, a role label, and mode selection do not provide a new production identity boundary.
 
@@ -258,9 +258,16 @@ The two Git repositories remain separate. Each owns one maintained README and th
 | Capability                      | Acceptance                                                        | Owner/path                         | Current status                                                | Evidence                               | Risk                                                                                                                                                                                     |
 | ------------------------------- | ----------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Repository-local architecture   | Guide available in this checkout and linked from README           | docs/architecture.md; README.md    | Documented and validated                                      | File, link, and diagram checks         | Keep documentation consistent with source changes                                                                                                                                        |
-| UI composition and API boundary | Preserve existing workflows and failure states                    | src/api.ts and source map          | Implemented; application verification limits are listed below | Current source and existing app design | No processor is contacted and no funds move. Formatting, durable webhook secrets, identity, and hosting still need work. The additional responsive check that failed at baseline passed on 2026-11-24 after PB-04. |
+| UI composition and API boundary | Preserve existing workflows and failure states                    | src/api.ts and source map          | Implemented; application verification limits are listed below | Current source and existing app design | No processor is contacted and no funds move. Durable webhook secrets, identity, and hosting still need work. The additional responsive check that failed at baseline passed on 2026-11-24 after PB-04. |
 | PB-01 intent keys (UI)          | A lost reply is retried on the same key; a changed payload, a definite rejection and sign-out get a new key; no success shown before confirmation | src/domain/intentKeys.ts, src/hooks/useIntentAttempts.ts, src/App.tsx | Implemented 2026-11-24 | Unit tests and e2e/payment-keys.spec.ts against the real API | Keys are in memory only, so a reload loses a pending intent (decision D-11) |
 | PB-02 refund history (UI)       | Actor, reason, reference, currency, amount and remaining balance visible; a stale or rejected refund changes nothing and the balance reloads | RefundHistoryList, useRefundHistory | Implemented 2026-11-24 | Unit tests and e2e/payment-keys.spec.ts | Older refunds have no actor or balance |
+| PB-03 webhook deliveries (UI)   | Status, attempts, next retry and last error visible per event; only an operator sees Redeliver and Resolve, only on Pending or Failed events; loading, error and conflict states are announced and every string comes from the content model | WebhookDeliveryList, useWebhookDeliveries, src/api.ts, public/paybridge-model.json | Implemented; unit (api, hook, list, drawer, App flow) and Playwright e2e in both modes | src/components/WebhookDeliveryList.test.tsx, e2e/webhook-deliveries.spec.ts | The UI reads server state only. A FAILED event is not reachable in the e2e backend, so that status is covered by unit tests. |
+| PB-R1 content model fallback    | A failed, invalid or unreachable served model renders from the bundled copy with a polite banner and Retry; the fetch stays no-store; the bundled copy passes the same schema | src/content.tsx, src/content-bundled.ts, content.fallback.* in public/paybridge-model.json | Implemented; unit tests for 500, invalid schema, non-JSON and network error, Retry success and failure, and Playwright e2e | src/content.test.tsx, e2e/content-fallback.spec.ts | The bundled copy is as old as the build. If it is invalid too the boot screen alerts. |
+| PB-R3 strict TypeScript         | tsconfig.app.json has strict true and typecheck passes | tsconfig.app.json, src/hooks/useDialogFocus.ts | Implemented | npm run typecheck | None known. |
+| PB-R4 App split                 | App.tsx keeps routing and composition only; behavior and tests unchanged | src/App.tsx, src/pages, src/hooks/useWorkspace.ts, src/hooks/usePaymentActions.ts, src/workspace.ts | Implemented; no test files changed | Existing 154 unit tests and 13 e2e | Hooks share state through arguments, not context. |
+| PB-R5 formatting                | npm run format:check passes and runs in CI | .prettierrc.json, .prettierignore, .github/workflows/ci.yml | Implemented | npm run format:check | AGENTS.md is excluded. |
+| DEP-01 dev-tooling audit        | `npm audit` reports 0 vulnerabilities within current major versions | package.json, package-lock.json | Implemented 2026-12-06 | `npm.cmd audit` (0 findings, down from 1 critical + 9 high) | Dev tooling only (`minimatch` 11.0.10 override, `cross-spawn` 7.1.2). |
+| PB-D1 file size splits          | Changed Round C files split under the 300/400-line guideline with no behavior change | src/App.tsx, src/components/WorkspaceShell.tsx, src/pages/WorkspaceRoutes.tsx, src/workspace.ts, src/components/PaymentDetailsDrawer.tsx, src/components/PaymentWorkflowSection.tsx, src/components/PaymentActionsSection.tsx, src/components/PaymentRefundForm.tsx | Implemented 2026-12-06 | 154 unit tests, 13/13 e2e in both modes, 3/3 workspace acceptance | None known. |
 | PB-04 layout and keyboard       | No horizontal overflow at 320, 390, 620 and desktop widths; every payment action reachable by keyboard; the drawer returns focus to its opener | src/paybridge.css, e2e/responsive-keyboard.spec.ts | Implemented 2026-11-24 | Browser specs and the workspace acceptance adapter | Automated checks only; no screen-reader or real-device pass |
 | Public deployment               | Verified identity, data durability, recovery, and hosted behavior | Existing deployment/API boundaries | Needs separate hardening/verification                         | No new hosted evidence                 | Local checks do not establish production readiness                                                                                                                                       |
 
@@ -271,7 +278,26 @@ Last documentation review: **2026-11-09**. The checks below distinguish document
 - Repository-local guide, README link, source-path references, section/contents anchors, and Mermaid syntax: passed documentation validation.
 - New application tests/builds, coverage, dependency audits, browser/device accessibility/performance, hosted CI, and Vercel deployment: **not rerun for the documentation updates**.
 - Frontend production builds passed on 2026-11-09 with Node 24.15.0. Build success does not establish that all application quality gates pass.
-- Outstanding baseline limit: No processor is contacted and no funds move. Formatting, durable webhook secrets, identity, and hosting still need work. The additional responsive check that failed at baseline passed on 2026-11-24 after PB-04.
+- Outstanding baseline limit: No processor is contacted and no funds move. Durable webhook secrets, identity, and hosting still need work. The additional responsive check that failed at baseline passed on 2026-11-24 after PB-04.
+
+### Round D follow-up DEP-01, PB-D1 (2026-12-06)
+
+Branch `feature/pb-03-delivery-receipts` (continuing from `07d5614`), workspace Node 24.15.0, isolated ports 5603/5604 against the in-memory H2 API.
+
+- **DEP-01:** Bumped `"overrides": { "minimatch": "11.0.10" }` in `package.json` and ran `npm.cmd install` + `npm.cmd audit fix` (updating `cross-spawn` 7.0.6 to 7.1.2, `minimatch` 11.0.1 to 11.0.10, and `@isaacs/nonrecursive-glob-match` 1.0.3 to 1.1.0 within existing majors). `npm.cmd audit` dropped from 10 vulnerabilities (1 critical, 9 high) to **0 vulnerabilities** (`--omit=dev` was already 0).
+- **PB-D1:** Extracted `WorkspaceShell` (`src/components/WorkspaceShell.tsx`, 186 lines) and `WorkspaceRoutes` (`src/pages/WorkspaceRoutes.tsx`, 92 lines, with route metadata in `src/workspace.ts`, 60 lines) from `src/App.tsx` (391 lines after PB-R5 / 432 after PB-R4, now 203 lines), and extracted `PaymentWorkflowSection` (57 lines), `PaymentActionsSection` (157 lines), and `PaymentRefundForm` (105 lines) from `src/components/PaymentDetailsDrawer.tsx` (414 lines, now 192 lines), with no behavior change.
+- `npm.cmd run lint`, `typecheck`, `format:check`, `build`, and `npm.cmd audit`: passed (exit 0).
+- `npm.cmd run test:coverage`: **154 tests passed in 23 files**; 96.78% statements, 92.98% branches, 95.14% functions, 98.03% lines. (An earlier concurrent run hit the 5000 ms timeout on one multi-step `userEvent.type` test under CPU contention; rerun passed cleanly.)
+- Browser: **13/13** with `PAYBRIDGE_E2E_MODE=true` and **13/13** with `false`, including responsive checks at 320, 390, 620, and desktop; workspace acceptance **3/3**.
+
+### Round C slice PB-03 UI, PB-R1, PB-R3, PB-R4, PB-R5 (2026-12-06)
+
+Branch `feature/pb-03-delivery-receipts` from `main` at `d1bccdf`, workspace Node 24.15.0.
+
+- `npm.cmd run lint`, `typecheck`, `build` and `format:check`: passed. `npm.cmd audit` reports 10 vulnerabilities (9 high, 1 critical) in the existing eslint and typescript-eslint tree (`cross-spawn`, `minimatch`, `@typescript-eslint/*`); none involve the new prettier dependency, and they were not addressed here.
+- `npm.cmd run test:coverage`: **154 tests passed in 23 files**; 96.48% statements, 93.06% branches, 94.26% functions, 97.72% lines.
+- Browser: 13/13 with `PAYBRIDGE_E2E_MODE=true` and 13/13 with `false`, including the responsive checks at 320, 390, 620 and desktop, and the delivery list with its resolve form open.
+- Not run: screen readers, real devices, hosted CI.
 
 ### Stage B slice PB-01, PB-02, PB-04 (2026-11-24)
 
@@ -306,3 +332,7 @@ identity, or a real processor.
 Start with [README.md](../README.md) and this guide. The companion repository is [paybridge-backend](https://github.com/gopichand-retail-apps/paybridge-backend); clone the pair as siblings when using the existing local integration/model contract. This guide is inside the current repository and does not depend on a parent-folder architecture file to exist.
 
 Update this guide when owned source, routes, persistence, identity, UI states, egress, or deployment behavior changes. Coordinate public contract changes with the companion repository and tests. Preserve existing data, run isolated checks with synthetic records, record failures, and review release and infrastructure changes before publication.
+
+## Refund confirmation
+
+The refund form treated a failed overview read as a failed write. Apply the confirmed payment to the list and drawer first. Retry stale workspace reads separately. Only an ambiguous write retains its payload and key.

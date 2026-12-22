@@ -1,12 +1,14 @@
 import { z } from 'zod'
 
-export const contentModelSchema = z.object({
-  version: z.literal(1),
-  appId: z.string().min(1),
-  locale: z.string().min(2),
-  messages: z.record(z.string(), z.string()),
-  data: z.record(z.string(), z.unknown()),
-}).strict()
+export const contentModelSchema = z
+  .object({
+    version: z.literal(1),
+    appId: z.string().min(1),
+    locale: z.string().min(2),
+    messages: z.record(z.string(), z.string()),
+    data: z.record(z.string(), z.unknown()),
+  })
+  .strict()
 
 export type ContentModel = z.infer<typeof contentModelSchema>
 export type MessageValues = Record<string, string | number>
@@ -37,12 +39,7 @@ export function dataStringFrom(model: ContentModel, key: string, itemKey: string
   return value
 }
 
-export function dataStringOr(
-  model: ContentModel,
-  key: string,
-  itemKey: string,
-  fallback: string,
-): string {
+export function dataStringOr(model: ContentModel, key: string, itemKey: string, fallback: string): string {
   const parsed = z.record(z.string(), z.unknown()).safeParse(model.data[key])
   if (!parsed.success) throw new Error(`CONTENT_DATA_INVALID:${key}`)
   const value = parsed.data[itemKey]
@@ -66,9 +63,7 @@ export function dataStringAt(model: ContentModel, key: string, itemKey: string, 
 }
 
 export function errorMessage(model: ContentModel, translate: Translate, error: unknown): string {
-  const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string'
-    ? error.code
-    : ''
+  const code = error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' ? error.code : ''
   const key = code ? `errors.${code}` : 'errors.requestFailed'
   return Object.hasOwn(model.messages, key) ? translate(key) : translate('errors.requestFailed')
 }

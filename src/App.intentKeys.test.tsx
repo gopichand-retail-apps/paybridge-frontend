@@ -29,7 +29,8 @@ describe('stable intent key for payment actions (PB-01)', () => {
   it('reuses one key when a capture is retried after a lost response and shows no success until confirmed', async () => {
     const user = userEvent.setup()
     const { mocks } = renderLoggedIn(merchantUser, [authorized])
-    const capture = vi.spyOn(api, 'capture')
+    const capture = vi
+      .spyOn(api, 'capture')
       .mockRejectedValueOnce(lostResponse())
       .mockResolvedValueOnce({ paymentIntent: captured, duplicate: false })
 
@@ -53,7 +54,8 @@ describe('stable intent key for payment actions (PB-01)', () => {
   it('keeps the same key across a server error and treats the retry as the confirmation', async () => {
     const user = userEvent.setup()
     const { mocks } = renderLoggedIn(merchantUser, [authorized])
-    const capture = vi.spyOn(api, 'capture')
+    const capture = vi
+      .spyOn(api, 'capture')
       .mockRejectedValueOnce(new ApiError('Unavailable', 503, 'REQUEST_FAILED', ''))
       .mockResolvedValueOnce({ paymentIntent: captured, duplicate: true })
 
@@ -72,7 +74,8 @@ describe('stable intent key for payment actions (PB-01)', () => {
   it('uses a new key after the server definitely rejects an attempt and shows no awaiting notice', async () => {
     const user = userEvent.setup()
     renderLoggedIn(merchantUser, [authorized])
-    const capture = vi.spyOn(api, 'capture')
+    const capture = vi
+      .spyOn(api, 'capture')
       .mockRejectedValue(new ApiError('Conflict', 409, 'INVALID_PAYMENT_TRANSITION', 'request-1'))
 
     await user.click(await screen.findByRole('button', { name: openAuthorized }))
@@ -110,8 +113,7 @@ describe('stable intent key for payment actions (PB-01)', () => {
   it('reloads the payment after a state conflict so the drawer shows the server status', async () => {
     const user = userEvent.setup()
     const { mocks } = renderLoggedIn(merchantUser, [authorized])
-    vi.spyOn(api, 'capture')
-      .mockRejectedValue(new ApiError('Conflict', 409, 'PAYMENT_STATE_CONFLICT', 'request-3'))
+    vi.spyOn(api, 'capture').mockRejectedValue(new ApiError('Conflict', 409, 'PAYMENT_STATE_CONFLICT', 'request-3'))
 
     await user.click(await screen.findByRole('button', { name: openAuthorized }))
     mocks.payments.mockResolvedValue({ paymentIntents: [captured] })
@@ -142,16 +144,17 @@ describe('stable intent key for refunds (PB-01, PB-02)', () => {
   it('retries a lost refund on the same key and reloads the refund history once confirmed', async () => {
     const user = userEvent.setup()
     const { mocks } = renderLoggedIn(operatorUser, [refundable])
-    const refund = vi.spyOn(api, 'refund')
+    const refund = vi
+      .spyOn(api, 'refund')
       .mockRejectedValueOnce(lostResponse())
       .mockResolvedValueOnce({ paymentIntent: refunded, duplicate: false })
 
     await startRefund(user, '20.00')
 
     expect(await screen.findByText('Awaiting confirmation')).toBeVisible()
-    expect(screen.getByText(
-      'We could not confirm the $20.00 refund. Retrying is safe: PayBridge will not record it twice.',
-    )).toBeVisible()
+    expect(
+      screen.getByText('We could not confirm the $20.00 refund. Retrying is safe: PayBridge will not record it twice.'),
+    ).toBeVisible()
     expect(screen.getByRole('button', { name: 'Record refund' })).toBeDisabled()
     expect(screen.queryByText('Simulated refund recorded.')).not.toBeInTheDocument()
 
@@ -170,7 +173,8 @@ describe('stable intent key for refunds (PB-01, PB-02)', () => {
   it('still offers the safe retry after the drawer is closed and reopened', async () => {
     const user = userEvent.setup()
     const { mocks } = renderLoggedIn(operatorUser, [refundable])
-    const refund = vi.spyOn(api, 'refund')
+    const refund = vi
+      .spyOn(api, 'refund')
       .mockRejectedValueOnce(lostResponse())
       .mockResolvedValueOnce({ paymentIntent: refunded, duplicate: true })
 
@@ -191,7 +195,8 @@ describe('stable intent key for refunds (PB-01, PB-02)', () => {
   it('uses a new key for an edited refund after the server rejected the first one', async () => {
     const user = userEvent.setup()
     renderLoggedIn(operatorUser, [refundable])
-    const refund = vi.spyOn(api, 'refund')
+    const refund = vi
+      .spyOn(api, 'refund')
       .mockRejectedValueOnce(new ApiError('Too much', 409, 'REFUND_EXCEEDS_CAPTURE', 'request-2'))
       .mockResolvedValueOnce({ paymentIntent: refunded, duplicate: false })
 
@@ -212,8 +217,7 @@ describe('stable intent key for refunds (PB-01, PB-02)', () => {
   it('reloads the balance after the server rejects a refund that exceeded what is still refundable', async () => {
     const user = userEvent.setup()
     const { mocks } = renderLoggedIn(operatorUser, [refundable])
-    vi.spyOn(api, 'refund')
-      .mockRejectedValue(new ApiError('Too much', 409, 'REFUND_EXCEEDS_CAPTURE', 'request-4'))
+    vi.spyOn(api, 'refund').mockRejectedValue(new ApiError('Too much', 409, 'REFUND_EXCEEDS_CAPTURE', 'request-4'))
     const alreadyRefunded = paymentIntent({ ...refundable, status: 'PARTIALLY_REFUNDED', refundedAmountMinor: 10000 })
 
     await user.click(await screen.findByRole('button', { name: openCaptured }))
@@ -246,8 +250,7 @@ describe('stable intent key for refunds (PB-01, PB-02)', () => {
   it('reports a failed reload after a conflict instead of hiding it', async () => {
     const user = userEvent.setup()
     const { mocks } = renderLoggedIn(operatorUser, [refundable])
-    vi.spyOn(api, 'refund')
-      .mockRejectedValue(new ApiError('Too much', 409, 'REFUND_EXCEEDS_CAPTURE', 'request-6'))
+    vi.spyOn(api, 'refund').mockRejectedValue(new ApiError('Too much', 409, 'REFUND_EXCEEDS_CAPTURE', 'request-6'))
 
     await user.click(await screen.findByRole('button', { name: openCaptured }))
     mocks.overview.mockRejectedValue(new ApiError('Unavailable', 503, 'UNKNOWN', 'request-7'))

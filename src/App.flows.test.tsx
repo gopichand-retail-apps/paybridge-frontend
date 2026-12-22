@@ -3,14 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api, ApiError } from './api'
 import { mockWorkspace, renderApp, renderLoggedIn } from './test/appHarness'
-import {
-  auditorUser,
-  merchantUser,
-  operatorUser,
-  overview,
-  paymentIntent,
-  reconciliation,
-} from './test/fixtures'
+import { auditorUser, merchantUser, operatorUser, overview, paymentIntent, reconciliation } from './test/fixtures'
 
 afterEach(() => {
   cleanup()
@@ -28,11 +21,13 @@ describe('workspace navigation and recovery', () => {
     const search = screen.getByRole('textbox', { name: 'Search payment intents' })
     await user.type(search, ' order ')
     await user.selectOptions(screen.getByRole('combobox', { name: 'Status' }), 'CAPTURED')
-    await waitFor(() => expect(mocks.payments).toHaveBeenLastCalledWith({
-      q: 'order',
-      status: 'CAPTURED',
-      limit: 100,
-    }))
+    await waitFor(() =>
+      expect(mocks.payments).toHaveBeenLastCalledWith({
+        q: 'order',
+        status: 'CAPTURED',
+        limit: 100,
+      }),
+    )
     expect(screen.getByRole('heading', { name: 'Payment intents' })).toBeVisible()
 
     await user.click(screen.getByRole('button', { name: 'Open Online order · #1048' }))
@@ -53,11 +48,11 @@ describe('workspace navigation and recovery', () => {
   })
 
   it('renders empty overview signals and the zero-intent lifecycle state', async () => {
-    const { container } = renderLoggedIn(
-      auditorUser,
-      [],
-      { ...overview, totalIntentCount: 0, awaitingAuthorizationCount: 0 },
-    )
+    const { container } = renderLoggedIn(auditorUser, [], {
+      ...overview,
+      totalIntentCount: 0,
+      awaitingAuthorizationCount: 0,
+    })
     expect(await screen.findByRole('heading', { name: 'Overview' })).toBeVisible()
     expect(container.querySelector('.lifecycle-empty')).not.toBeNull()
     expect(container.querySelector('.nav-count')).toBeNull()
@@ -80,9 +75,7 @@ describe('workspace navigation and recovery', () => {
 
     mocks.overview.mockRejectedValueOnce(new ApiError('private detail', 503, 'CONFLICT', 'request-3'))
     await user.click(screen.getByRole('button', { name: 'Refresh workspace data' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The payment state changed. Refresh and try again.',
-    )
+    expect(await screen.findByRole('alert')).toHaveTextContent('The payment state changed. Refresh and try again.')
     await user.click(screen.getByRole('button', { name: 'Dismiss error' }))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
@@ -145,6 +138,48 @@ describe('workspace actions', () => {
     await waitFor(() => expect(deliver).toHaveBeenCalledWith(created.id))
   })
 
+  it('shows the webhook deliveries of a captured payment, lets an operator redeliver one and reloads', async () => {
+    const user = userEvent.setup()
+    const captured = paymentIntent({
+      id: 'intent-demo-captured',
+      status: 'CAPTURED',
+      capturedAmountMinor: 12500,
+      capturedAt: '2026-10-30T12:05:00Z',
+    })
+    const pending = {
+      eventId: 'event-0001',
+      eventType: 'PAYMENT_CAPTURED',
+      amountMinor: 12500,
+      status: 'PENDING' as const,
+      occurredAt: '2026-10-30T12:05:00Z',
+      attemptCount: 0,
+      nextAttemptAt: null,
+      lastErrorCode: null,
+      deliveredAt: null,
+      resolvedBy: null,
+      resolutionNote: null,
+      resolvedAt: null,
+      attempts: [],
+    }
+    const delivered = { ...pending, status: 'DELIVERED' as const, attemptCount: 1 }
+    const { mocks } = renderLoggedIn(operatorUser, [captured])
+    mocks.webhookDeliveries
+      .mockResolvedValueOnce({ webhookDeliveries: [pending] })
+      .mockResolvedValue({ webhookDeliveries: [delivered] })
+    const redeliver = vi.spyOn(api, 'redeliverWebhook').mockResolvedValue({ delivery: delivered })
+
+    expect(await screen.findByRole('heading', { name: 'Overview' })).toBeVisible()
+    await user.click(screen.getByRole('button', { name: /^Open / }))
+    expect(await screen.findByText('Payment captured · $125.00')).toBeVisible()
+    expect(mocks.webhookDeliveries).toHaveBeenCalledWith(captured.id)
+
+    await user.click(screen.getByRole('button', { name: /^Redeliver/ }))
+
+    await waitFor(() => expect(redeliver).toHaveBeenCalledWith(captured.id, 'event-0001'))
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Redeliver/ })).not.toBeInTheDocument())
+    expect(screen.getByText('Attempts: 1')).toBeVisible()
+  })
+
   it('runs operator void and reconciliation actions on their permitted states', async () => {
     const user = userEvent.setup()
     const authorized = paymentIntent({
@@ -179,17 +214,15 @@ describe('workspace actions', () => {
   it('maps action failures safely and supports dismissing drawer errors', async () => {
     const user = userEvent.setup()
     renderLoggedIn()
-    const authorize = vi.spyOn(api, 'authorize').mockRejectedValue(
-      new ApiError('private response detail', 409, 'CONFLICT', 'request-5'),
-    )
+    const authorize = vi
+      .spyOn(api, 'authorize')
+      .mockRejectedValue(new ApiError('private response detail', 409, 'CONFLICT', 'request-5'))
 
     expect(await screen.findByRole('heading', { name: 'Overview' })).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Open Online order · #1048' }))
     await user.click(screen.getByRole('button', { name: 'Simulate authorization' }))
     await waitFor(() => expect(authorize).toHaveBeenCalled())
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The payment state changed. Refresh and try again.',
-    )
+    expect(await screen.findByRole('alert')).toHaveTextContent('The payment state changed. Refresh and try again.')
     expect(screen.queryByText('private response detail')).not.toBeInTheDocument()
   })
 
@@ -197,7 +230,8 @@ describe('workspace actions', () => {
     const user = userEvent.setup()
     renderLoggedIn()
     const created = paymentIntent({ id: 'intent-created-by-api', description: 'API-created order' })
-    const createIntent = vi.spyOn(api, 'createIntent')
+    const createIntent = vi
+      .spyOn(api, 'createIntent')
       .mockResolvedValueOnce({ paymentIntent: created, duplicate: false })
       .mockResolvedValueOnce({ paymentIntent: created, duplicate: true })
 
@@ -225,16 +259,14 @@ describe('workspace actions', () => {
   it('shows mapped create and logout errors and returns to API-owned profile selection', async () => {
     const user = userEvent.setup()
     vi.spyOn(api, 'csrf').mockResolvedValue(undefined)
-    vi.spyOn(api, 'currentUser').mockRejectedValue(
-      new ApiError('sign in', 401, 'AUTH_REQUIRED', 'request-6'),
-    )
+    vi.spyOn(api, 'currentUser').mockRejectedValue(new ApiError('sign in', 401, 'AUTH_REQUIRED', 'request-6'))
     const profiles = vi.spyOn(api, 'profiles').mockResolvedValue({
       accounts: [{ id: 'auditor', displayName: 'Sam Rivera', role: 'AUDITOR' }],
     })
     mockWorkspace()
-    const login = vi.spyOn(api, 'login').mockRejectedValue(
-      new ApiError('private details', 400, 'INVALID_PROFILE', 'request-7'),
-    )
+    const login = vi
+      .spyOn(api, 'login')
+      .mockRejectedValue(new ApiError('private details', 400, 'INVALID_PROFILE', 'request-7'))
     renderApp()
 
     expect(await screen.findByRole('heading', { name: 'Open your workspace' })).toBeVisible()
@@ -258,13 +290,9 @@ describe('workspace actions', () => {
 
     const { unmount } = renderLoggedIn()
     expect(await screen.findByRole('heading', { name: 'Overview' })).toBeVisible()
-    vi.spyOn(api, 'logout').mockRejectedValue(
-      new ApiError('private details', 409, 'CONFLICT', 'request-8'),
-    )
+    vi.spyOn(api, 'logout').mockRejectedValue(new ApiError('private details', 409, 'CONFLICT', 'request-8'))
     await user.click(screen.getByRole('button', { name: 'Sign out' }))
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      'The payment state changed. Refresh and try again.',
-    )
+    expect(await screen.findByRole('status')).toHaveTextContent('The payment state changed. Refresh and try again.')
     unmount()
   })
 
@@ -319,12 +347,7 @@ describe('workspace actions', () => {
     await user.type(screen.getByLabelText(/Refund amount \(up to \$125\.00\)/), '20.00')
     await user.click(screen.getByRole('button', { name: 'Record refund' }))
 
-    await waitFor(() => expect(refund).toHaveBeenCalledWith(
-      captured.id,
-      2000,
-      'Customer request',
-      expect.any(String),
-    ))
+    await waitFor(() => expect(refund).toHaveBeenCalledWith(captured.id, 2000, 'Customer request', expect.any(String)))
     expect(await screen.findByRole('status')).toHaveTextContent('Simulated refund recorded.')
     expect(screen.getAllByText('Partially refunded').length).toBeGreaterThan(0)
   })

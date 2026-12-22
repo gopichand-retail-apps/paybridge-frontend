@@ -23,7 +23,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: 'mvn -q org.springframework.boot:spring-boot-maven-plugin:3.5.6:run',
+      command: 'mvn -q org.springframework.boot:spring-boot-maven-plugin:3.5.16:run',
       cwd: backendDirectory,
       url: `${apiOrigin}/actuator/health`,
       timeout: 120_000,

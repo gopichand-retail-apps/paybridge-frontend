@@ -23,18 +23,11 @@ function createContentValue(model: ContentModel): ContentContextValue {
 
 export function renderWithContent(element: ReactElement, model = testModel) {
   const value = createContentValue(model)
-  const result = render(
-    <ContentContext.Provider value={value}>
-      {element}
-    </ContentContext.Provider>,
-  )
+  const result = render(<ContentContext.Provider value={value}>{element}</ContentContext.Provider>)
 
   return {
     ...result,
-    rerender: (next: ReactElement) => result.rerender(
-      <ContentContext.Provider value={value}>
-        {next}
-      </ContentContext.Provider>,
-    ),
+    rerender: (next: ReactElement) =>
+      result.rerender(<ContentContext.Provider value={value}>{next}</ContentContext.Provider>),
   }
 }

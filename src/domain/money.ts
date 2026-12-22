@@ -1,7 +1,6 @@
 export function parseMoneyToMinor(input: string, locale = 'en-US'): number | null {
   const normalized = input.trim()
-  const decimal = new Intl.NumberFormat(locale).formatToParts(1.1)
-    .find((part) => part.type === 'decimal')?.value ?? '.'
+  const decimal = new Intl.NumberFormat(locale).formatToParts(1.1).find((part) => part.type === 'decimal')?.value ?? '.'
   const parts = normalized.split(decimal)
   if (parts.length > 2 || !/^\d{1,7}$/.test(parts[0])) return null
   if (parts[1] !== undefined && !/^\d{1,2}$/.test(parts[1])) return null
@@ -11,8 +10,7 @@ export function parseMoneyToMinor(input: string, locale = 'en-US'): number | nul
 }
 
 export function formatMoney(amountMinor: number, currency = 'USD', locale = 'en-US'): string {
-  return new Intl.NumberFormat(locale, { style: 'currency', currency })
-    .format(amountMinor / 100)
+  return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amountMinor / 100)
 }
 
 export function formatDate(value: string, locale = 'en-US'): string {
@@ -24,9 +22,7 @@ export function formatDate(value: string, locale = 'en-US'): string {
 
 export function formatReference(value: string, prefix: string): string {
   const compactId = value.replaceAll('-', '')
-  const suffix = /^[a-f0-9]{32}$/i.test(compactId)
-    ? compactId.slice(-8).toUpperCase()
-    : hashReference(value)
+  const suffix = /^[a-f0-9]{32}$/i.test(compactId) ? compactId.slice(-8).toUpperCase() : hashReference(value)
   return `${prefix}-${suffix}`
 }
 

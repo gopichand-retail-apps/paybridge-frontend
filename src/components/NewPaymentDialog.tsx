@@ -32,10 +32,12 @@ export function NewPaymentDialog({ busy, error, onClose, onCreate }: NewPaymentD
     event.preventDefault()
     const amountMinor = parseMoneyToMinor(amount, model.locale)
     if (!amountMinor) {
-      setValidationError(t('payment.invalidAmount', {
-        minimum: formatMoney(1, currency, model.locale),
-        maximum: formatMoney(100_000_000, currency, model.locale),
-      }))
+      setValidationError(
+        t('payment.invalidAmount', {
+          minimum: formatMoney(1, currency, model.locale),
+          maximum: formatMoney(100_000_000, currency, model.locale),
+        }),
+      )
       return
     }
     if (description.trim().length < 3) {
@@ -43,12 +45,15 @@ export function NewPaymentDialog({ busy, error, onClose, onCreate }: NewPaymentD
       return
     }
     setValidationError('')
-    void onCreate({
-      amountMinor,
-      currency,
-      description: description.trim(),
-      simulationOutcome: outcome,
-    }, idempotencyKey.current)
+    void onCreate(
+      {
+        amountMinor,
+        currency,
+        description: description.trim(),
+        simulationOutcome: outcome,
+      },
+      idempotencyKey.current,
+    )
   }
 
   return (
@@ -70,7 +75,13 @@ export function NewPaymentDialog({ busy, error, onClose, onCreate }: NewPaymentD
       >
         <div className="modal-topline">
           <span className="eyebrow">{t('payment.newIntentEyebrow')}</span>
-          <button aria-label={t('payment.closeDialog')} className="icon-button" disabled={busy} onClick={onClose} type="button">
+          <button
+            aria-label={t('payment.closeDialog')}
+            className="icon-button"
+            disabled={busy}
+            onClick={onClose}
+            type="button"
+          >
             <X aria-hidden="true" size={18} />
           </button>
         </div>
@@ -136,14 +147,18 @@ export function NewPaymentDialog({ busy, error, onClose, onCreate }: NewPaymentD
           </fieldset>
 
           {(validationError || error) && (
-            <p className="form-error" role="alert">{validationError || error}</p>
+            <p className="form-error" role="alert">
+              {validationError || error}
+            </p>
           )}
           <div className="sandbox-notice">
             <CreditCard aria-hidden="true" size={16} />
             <span>{t('payment.sandboxNotice')}</span>
           </div>
           <div className="modal-actions">
-            <button className="secondary-button" disabled={busy} onClick={onClose} type="button">{t('payment.cancel')}</button>
+            <button className="secondary-button" disabled={busy} onClick={onClose} type="button">
+              {t('payment.cancel')}
+            </button>
             <button className="primary-button" disabled={busy} type="submit">
               {busy ? t('payment.creating') : t('payment.createIntent')}
             </button>

@@ -1,11 +1,6 @@
 import { cleanup, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import {
-  AuditEventsTable,
-  PaymentStatusLegend,
-  ReconciliationTable,
-  WebhookEventsTable,
-} from './OperationsTables'
+import { AuditEventsTable, PaymentStatusLegend, ReconciliationTable, WebhookEventsTable } from './OperationsTables'
 import { auditEvent, reconciliation, webhookEvent } from '../test/fixtures'
 import { renderWithContent } from '../test/renderWithContent'
 
@@ -17,9 +12,7 @@ describe('operations tables', () => {
     expect(screen.getByText('No webhook events yet')).toBeVisible()
     expect(screen.getByText('New activity will appear here when the workflow runs.')).toBeVisible()
 
-    rerender(
-      <WebhookEventsTable events={[{ ...webhookEvent, signatureVerified: false }]} />,
-    )
+    rerender(<WebhookEventsTable events={[{ ...webhookEvent, signatureVerified: false }]} />)
     expect(screen.getByText('Rejected')).toBeVisible()
 
     rerender(<ReconciliationTable rows={[]} />)
@@ -39,12 +32,7 @@ describe('operations tables', () => {
     expect(screen.getByText('Matched')).toBeVisible()
     expect(screen.getAllByText('$125.00')).toHaveLength(2)
 
-    rerender(
-      <AuditEventsTable events={[
-        auditEvent,
-        { ...auditEvent, id: 'audit-platform', merchantId: null },
-      ]} />,
-    )
+    rerender(<AuditEventsTable events={[auditEvent, { ...auditEvent, id: 'audit-platform', merchantId: null }]} />)
     expect(screen.getAllByText('Payment intent created')).toHaveLength(2)
     expect(screen.getAllByText('Alex Morgan')).toHaveLength(2)
     expect(screen.getByText('Northstar Goods')).toBeVisible()

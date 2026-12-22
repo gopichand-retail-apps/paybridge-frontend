@@ -189,7 +189,9 @@ h4 {
   border: 0;
   border-radius: 5px;
   cursor: pointer;
-  transition: color 140ms ease, background 140ms ease;
+  transition:
+    color 140ms ease,
+    background 140ms ease;
 }
 
 .nav-item:hover {
@@ -499,7 +501,10 @@ h4 {
   cursor: pointer;
   font-size: 12px;
   font-weight: 700;
-  transition: background 130ms ease, border-color 130ms ease, transform 130ms ease;
+  transition:
+    background 130ms ease,
+    border-color 130ms ease,
+    transform 130ms ease;
 }
 
 .primary-button {
@@ -1764,6 +1769,131 @@ h4 {
   font-size: 11px;
 }
 
+.delivery-list,
+.attempt-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.delivery-row {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  background: #f7f9f6;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+
+.delivery-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+
+.delivery-row-head strong {
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.delivery-status {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.delivery-status-pending {
+  color: #8a5a00;
+}
+
+.delivery-status-failed {
+  color: #a3261d;
+}
+
+.delivery-status-delivered,
+.delivery-status-resolved {
+  color: #1d6b43;
+}
+
+.delivery-row-meta,
+.delivery-row-error {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.delivery-row-error {
+  color: #a3261d;
+}
+
+.attempt-list {
+  gap: 2px;
+}
+
+.attempt-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+  color: var(--muted-strong);
+  font-size: 11px;
+}
+
+.delivery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.delivery-resolve-form {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.delivery-resolve-form label {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.delivery-resolve-form input {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.content-fallback-banner {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 14px;
+  background: #fff7e0;
+  border-bottom: 1px solid #e3cf8f;
+  color: #5c4500;
+  font-size: 12px;
+}
+
+.content-fallback-banner p {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .permission-note,
 .working-note {
   display: flex;
@@ -1834,7 +1964,9 @@ h4 {
   height: 210px;
   border: 1px solid rgb(217 243 106 / 12%);
   border-radius: 50%;
-  box-shadow: 0 0 0 32px rgb(217 243 106 / 3%), 0 0 0 64px rgb(217 243 106 / 2%);
+  box-shadow:
+    0 0 0 32px rgb(217 243 106 / 3%),
+    0 0 0 64px rgb(217 243 106 / 2%);
   content: '';
   pointer-events: none;
 }
@@ -2059,17 +2191,31 @@ h4 {
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes panel-arrive {
-  from { opacity: 0; transform: translateY(5px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes drawer-arrive {
-  from { opacity: 0.7; transform: translateX(14px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0.7;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 @media (max-width: 1120px) {

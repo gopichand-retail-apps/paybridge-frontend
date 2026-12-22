@@ -60,6 +60,7 @@ sandbox-only and no real funds move.
 ```sh
 npm run typecheck
 npm run lint
+npm run format:check
 npm test
 npm run test:coverage
 npm audit
@@ -73,14 +74,17 @@ LCOV coverage in `coverage/`, and enforces 90% overall statements, branches, fun
 The API client, API-mode configuration, and money module also have per-file 95% floors in all four
 categories. Test files and `src/test/` helpers are excluded because they are not production code.
 
-The latest local coverage run (2026-11-24) passed 118 tests across 21 files with **96.12% statements, 92.72%
-branches, 93.30% functions, and 97.17% lines**. The aggregate and critical-file gates pass; no
-production module is excluded from coverage.
+The latest local verification (2026-12-06) passed 154 tests across 23 files with **96.78% statements,
+92.98% branches, 95.14% functions, and 98.03% lines**, and `npm audit` reported **0 vulnerabilities**
+(with the `minimatch` `11.0.10` override and `cross-spawn` `7.1.2`). The aggregate and critical-file
+gates pass; no production module is excluded from coverage.
 
-The isolated E2E harness passed **8/8 in mock mode and 8/8 in live-selection mode**. The specs cover the payment workflow, lost-reply retries on a stable idempotency key, a stale refund rejected by the server, and layout/keyboard checks at 320, 390, 620 and desktop widths. It uses
-synthetic seed data in an in-memory H2 database and verifies the selected API origin; it does not
-connect to a production database. The current frontend GitHub Actions workflow does not run this
-cross-repository E2E test.
+The isolated E2E harness passed **13/13 in mock mode and 13/13 in live-selection mode**, and the
+workspace acceptance suite passed **3/3**. The specs cover the payment workflow, lost-reply retries on
+a stable idempotency key, a stale refund rejected by the server, webhook delivery receipts, model
+fallback, and layout/keyboard checks at 320, 390, 620 and desktop widths. It uses synthetic seed data
+in an in-memory H2 database and verifies the selected API origin; it does not connect to a production
+database. The current frontend GitHub Actions workflow does not run this cross-repository E2E test.
 
 ## Workflows
 
@@ -89,6 +93,7 @@ cross-repository E2E test.
 - Operator void/refund/reconciliation actions and auditor read-only access.
 - Refund history on captured payments: reference, amount and currency, reason, who recorded it, when, and the refundable balance left after each refund.
 - Safe retries: one `Idempotency-Key` per confirmed action, kept in memory only. After a lost reply the drawer shows **Awaiting confirmation** and **Retry safely** re-sends on the same key, so the action cannot happen twice. The key is replaced when the payload changes and discarded after a confirmed result or on sign-out.
+- Webhook deliveries on captured payments (PB-03): each queued event shows its status (Pending, Delivered, Failed or Resolved), attempt count, next retry time, last error and attempt history. Operators can **Redeliver** a Pending or Failed event and **Resolve** one with a reason of 4 to 160 characters; merchants and auditors see the history only. The list keeps its last view while it refreshes, and a failed load shows a polite message with **Retry**. Backend retries run on their own (30 s doubling to 30 min, 8 attempts); the UI only reads the result.
 - Payment history, webhook events, reconciliation results, and audit history.
 
 Payment amounts use integer minor units and all state transitions are enforced by the API. Local
@@ -96,6 +101,21 @@ profile sign-in is a synthetic workspace selector, not an identity provider. The
 is a simulator: no card numbers, CVV, bank credentials, live tokens, or real funds are used.
 
 This portfolio application is not a production payment service and does not establish PCI DSS, privacy-law, tax, consumer-protection, accessibility, or other regulatory compliance. Obtain qualified security, legal, tax, and payment-provider review before collecting real data or deploying a live financial workflow.
+
+## Content model and its fallback
+
+All UI copy comes from `public/paybridge-model.json`, validated with the Zod schema in `src/content-schema.ts`
+and fetched with `cache: 'no-store'`. The same file is also bundled into the build (`src/content-bundled.ts`) as the
+last-known-valid copy. When the served copy cannot be used (non-success response, a network error, text that is not
+JSON, or a copy that fails the schema) the provider validates the bundled copy with the same schema and renders from it
+under a polite banner with **Retry**. Retry fetches again and removes the banner once the served copy is valid. If the
+bundled copy is invalid too, the boot screen reports the failure instead. The Vite dev server prints a warning about
+importing from `public/`; the production build does not.
+
+## Formatting
+
+`npm run format` applies Prettier (the FinCore settings: 120 columns, single quotes, no semicolons, trailing commas) and
+`npm run format:check` verifies it; the frontend workflow runs the check. `AGENTS.md` is excluded.
 
 ## Application and integration flow
 
@@ -113,4 +133,4 @@ Production Vite assets do not contain the development proxy; requests use the co
 
 The configuration adds noindex, frame/content-type/referrer/permission protections and no-store for the active UI model. Headers and noindex do not provide access control. Keep preview deployment protection enabled and use synthetic data. Hosted routing, cookies, headers, and user workflows have **not** been verified; no deployment is performed.
 
-Known release gaps: No processor is contacted and no funds move. The additional responsive check fails with horizontal overflow; formatting, durable webhook secrets, identity, and hosting still need work.
+Known release gaps: No processor is contacted and no funds move. Durable webhook secrets, identity, and hosting still need work.
